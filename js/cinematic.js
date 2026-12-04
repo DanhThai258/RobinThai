@@ -66,6 +66,119 @@
         return num < 10 ? '0' + num : String(num);
     }
 
+    function parseTimestampParts(minsStr, secsStr, fracStr) {
+        const mins = Number(minsStr) || 0;
+        const secs = Number(secsStr) || 0;
+        const fracRaw = fracStr || '0';
+        const frac = fracRaw.length === 3
+            ? Number(fracRaw) / 1000
+            : fracRaw.length === 2
+                ? Number(fracRaw) / 100
+                : Number(fracRaw) / 10;
+        return mins * 60 + secs + frac;
+    }
+
+    function parseEnhancedWordTokens(rawBody, lineStartTime, fileOffsetSec) {
+        const inlineRegex = /<(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?>/g;
+        if (!inlineRegex.test(rawBody)) {
+            return null;
+        }
+        inlineRegex.lastIndex = 0;
+
+        const segments = [];
+        let lastTagEnd = 0;
+        let currentStart = lineStartTime;
+        let match;
+
+        while ((match = inlineRegex.exec(rawBody)) !== null) {
+            const chunk = rawBody.slice(lastTagEnd, match.index);
+            if (chunk.trim()) {
+                segments.push({ text: chunk.trim(), startTime: currentStart });
+            }
+            currentStart = Math.max(0, parseTimestampParts(match[1], match[2], match[3]) + fileOffsetSec);
+            lastTagEnd = inlineRegex.lastIndex;
+        }
+
+        const trailing = rawBody.slice(lastTagEnd);
+        if (trailing.trim()) {
+            segments.push({ text: trailing.trim(), startTime: currentStart });
+        }
+
+        return segments.length ? segments : null;
+    }
+
+    function buildWordWindows(item, nextItem) {
+        if (!item.text) {
+            item.endTime = item.time;
+            item.words = [];
+            return;
+        }
+
+        const rawWords = item.text.split(/\s+/).filter(Boolean);
+        const rawGap = nextItem ? Math.max(0.25, nextItem.time - item.time) : null;
+        let singDur;
+
+        if (!nextItem) {
+            singDur = Math.max(2.4, Math.min(5.0, rawWords.length * 0.45 + 0.8));
+        } else if (!nextItem.text) {
+            singDur = rawGap * 0.90;
+        } else if (rawGap <= 4.5) {
+            singDur = rawGap * 0.92;
+        } else {
+            singDur = Math.min(rawGap * 0.90, Math.max(3.4, rawWords.length * 0.48 + 0.9));
+        }
+
+        item.endTime = item.time + Math.max(0.25, singDur);
+
+        if (item.inlineSegments && item.inlineSegments.length) {
+            const words = [];
+            for (let s = 0; s < item.inlineSegments.length; s++) {
+                const seg = item.inlineSegments[s];
+                const nextSeg = item.inlineSegments[s + 1];
+                const segEnd = nextSeg
+                    ? Math.max(seg.startTime + 0.08, nextSeg.startTime)
+                    : Math.max(seg.startTime + 0.15, item.endTime);
+                const segWords = seg.text.split(/\s+/).filter(Boolean);
+                const perWord = (segEnd - seg.startTime) / Math.max(1, segWords.length);
+                for (let k = 0; k < segWords.length; k++) {
+                    words.push({
+                        text: segWords[k],
+                        startTime: seg.startTime + k * perWord,
+                        endTime: seg.startTime + (k + 1) * perWord
+                    });
+                }
+            }
+            item.words = words;
+            return;
+        }
+
+        let totalWeight = 0;
+        const weights = [];
+        for (let w = 0; w < rawWords.length; w++) {
+            const word = rawWords[w];
+            const cleanLen = word.replace(/[(),.?!;:'"…\-]/g, '').length;
+            const hasPause = /[,?!;…)]$/.test(word);
+            const weight = Math.max(2, cleanLen + 1.1 + (hasPause ? 1.2 : 0));
+            weights.push(weight);
+            totalWeight += weight;
+        }
+
+        const totalSpan = item.endTime - item.time;
+        let cumWeight = 0;
+        const words = [];
+        for (let w = 0; w < rawWords.length; w++) {
+            const startRatio = cumWeight / totalWeight;
+            cumWeight += weights[w];
+            const endRatio = cumWeight / totalWeight;
+            words.push({
+                text: rawWords[w],
+                startTime: item.time + totalSpan * startRatio,
+                endTime: item.time + totalSpan * endRatio
+            });
+        }
+        item.words = words;
+    }
+
     function parseLrc(rawText) {
         if (!rawText || typeof rawText !== 'string') return [];
         const lines = rawText.split(/\r?\n/);
@@ -88,24 +201,24 @@
             let lastIndex = 0;
 
             while ((match = tagRegex.exec(line)) !== null) {
-                const mins = Number(match[1]) || 0;
-                const secs = Number(match[2]) || 0;
-                const fracRaw = match[3] || '0';
-                const frac = fracRaw.length === 3
-                    ? Number(fracRaw) / 1000
-                    : fracRaw.length === 2
-                        ? Number(fracRaw) / 100
-                        : Number(fracRaw) / 10;
-                timeTags.push(mins * 60 + secs + frac);
+                timeTags.push(parseTimestampParts(match[1], match[2], match[3]));
                 lastIndex = tagRegex.lastIndex;
             }
 
             if (timeTags.length > 0) {
-                const lyricText = line.slice(lastIndex).trim();
+                const rawBody = line.slice(lastIndex).trim();
                 for (let j = 0; j < timeTags.length; j++) {
+                    const lineTime = Math.max(0, timeTags[j] + fileOffsetSec);
+                    const inlineSegments = parseEnhancedWordTokens(rawBody, lineTime, fileOffsetSec);
+                    const cleanText = inlineSegments
+                        ? inlineSegments.map(function (seg) { return seg.text; }).join(' ')
+                        : rawBody;
                     items.push({
-                        time: Math.max(0, timeTags[j] + fileOffsetSec),
-                        text: lyricText
+                        time: lineTime,
+                        endTime: lineTime,
+                        text: cleanText,
+                        inlineSegments: inlineSegments,
+                        words: []
                     });
                 }
             }
@@ -114,6 +227,11 @@
         items.sort(function (a, b) {
             return a.time - b.time;
         });
+
+        for (let i = 0; i < items.length; i++) {
+            buildWordWindows(items[i], items[i + 1]);
+            delete items[i].inlineSegments;
+        }
 
         return items;
     }
@@ -351,11 +469,16 @@
         loadRequestId: 0,
         loaderTimerId: null,
         hudTimerId: null,
+        preloadTimerId: null,
         closeTimerId: null,
         endingTimerId: null,
         audioFadeRafId: null,
         isPointerInsideHud: false,
         isScrubbing: false,
+        hudVisible: false,
+        lastProgressAriaValue: -1,
+        currentSlideRatio: 0,
+        lyricAnim: null,
         touchStartX: 0,
         touchStartY: 0,
         touchIgnoreSwipe: false,
@@ -364,9 +487,12 @@
 
         // Audio & Lyrics state
         audio: null,
+        trackedAudios: new Set(),
+        audioSessionToken: 0,
         audioUnavailable: false,
         audioStarted: false,
         audioPausedBySlideshow: false,
+        audioPausedByVisibility: false,
         syncedSlideDurationMs: 0,
         isMuted: false,
         volume: 0.65,
@@ -374,6 +500,7 @@
         lyrics: [],
         lyricsEnabled: true,
         activeLyricIndex: -2,
+        activeKaraokeWords: [],
         lyricsRafId: null,
 
         // Preload window cache: src -> { img, status: 'loading' | 'ready' | 'error', width, height, promise }
@@ -387,12 +514,75 @@
         boundKeyDown: null,
         boundFullscreenChange: null,
         boundVisibilityChange: null,
+        boundPageHide: null,
+
+        _isMobilePerfMode: function () {
+            if (window.innerWidth <= 900) return true;
+            return Boolean(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+        },
+
+        _trackAudio: function (aud) {
+            if (!aud) return;
+            if (!this.trackedAudios) {
+                this.trackedAudios = new Set();
+            }
+            for (const existing of Array.from(this.trackedAudios)) {
+                if (existing && existing !== aud) {
+                    this._stopAudioElement(existing);
+                }
+            }
+            this.trackedAudios.add(aud);
+        },
+
+        _stopAudioElement: function (aud) {
+            if (!aud) return;
+            try {
+                aud.muted = true;
+                aud.volume = 0;
+                aud.pause();
+                aud.onloadedmetadata = null;
+                aud.onended = null;
+                aud.onerror = null;
+                aud.oncanplay = null;
+                aud.removeAttribute('src');
+                aud.load();
+            } catch (err) {
+                // Ignore audio teardown errors
+            }
+            if (this.trackedAudios) {
+                this.trackedAudios.delete(aud);
+            }
+        },
+
+        _forceStopAudio: function () {
+            this.audioSessionToken += 1;
+            this._stopAudioFade();
+
+            const current = this.audio;
+            this.audio = null;
+            this.audioStarted = false;
+            this.audioPausedBySlideshow = false;
+            this.audioPausedByVisibility = false;
+            this.currentAudioVolume = 0;
+
+            if (current) {
+                this._stopAudioElement(current);
+            }
+            if (this.trackedAudios && this.trackedAudios.size) {
+                const leftover = Array.from(this.trackedAudios);
+                for (let i = 0; i < leftover.length; i++) {
+                    this._stopAudioElement(leftover[i]);
+                }
+                this.trackedAudios.clear();
+            }
+        },
 
         open: function () {
             if (this.isOpen) return;
             if (this.isClosing) {
                 this._finalizeTeardown();
             }
+            this._forceStopAudio();
 
             this.config = getConfig();
             this.slides = getSlides();
@@ -411,16 +601,21 @@
             this.loadRequestId = 0;
             this.isPointerInsideHud = false;
             this.isScrubbing = false;
+            this.hudVisible = false;
+            this.lastProgressAriaValue = -1;
+            this.currentSlideRatio = 0;
             this.volume = Math.max(0, Math.min(1, Number(this.config.defaultVolume) || 0.65));
             this.isMuted = false;
             this.audioUnavailable = false;
             this.audioStarted = false;
             this.audioPausedBySlideshow = false;
+            this.audioPausedByVisibility = false;
             this.syncedSlideDurationMs = 0;
             this.currentAudioVolume = 0;
             this.lyrics = [];
             this.lyricsEnabled = this.config.lyricsEnabled !== false;
             this.activeLyricIndex = -2;
+            this.activeKaraokeWords = [];
             this.lyricsRafId = null;
 
             this.prevBodyOverflow = document.body.style.overflow;
@@ -458,6 +653,8 @@
             this.isOpen = false;
             this.isPlaying = false;
 
+            // Stop and dispose music immediately on exit so mobile/Android never leaves orphaned playback
+            this._forceStopAudio();
             this._stopLoop();
             this._stopLyricsLoop();
             this._clearTimers();
@@ -475,17 +672,7 @@
             }
 
             const self = this;
-            const cleanupDelay = 650;
-
-            if (this.audio && this.audioStarted && !this.audioUnavailable && this.currentAudioVolume > 0.005) {
-                this._fadeAudioTo(0, 600, function () {
-                    if (self.audio) {
-                        self.audio.pause();
-                    }
-                });
-            } else if (this.audio) {
-                this.audio.pause();
-            }
+            const cleanupDelay = 450;
 
             if (this.root) {
                 this.root.classList.add('is-closing');
@@ -505,19 +692,8 @@
             this._stopLoop();
             this._stopLyricsLoop();
             this._clearTimers();
-            this._stopAudioFade();
             this._unbindGlobalEvents();
-
-            if (this.audio) {
-                try {
-                    this.audio.pause();
-                    this.audio.removeAttribute('src');
-                    this.audio.load();
-                } catch (err) {
-                    // Ignore audio teardown errors
-                }
-                this.audio = null;
-            }
+            this._forceStopAudio();
 
             this.imageCache.clear();
 
@@ -528,6 +704,7 @@
             this.els = {};
             this.isClosing = false;
             this.isOpen = false;
+            this.hudVisible = false;
 
             document.body.style.overflow = this.prevBodyOverflow || '';
         },
@@ -696,6 +873,10 @@
                 // Ignore seek error if stream not ready yet
             }
 
+            this._trackAudio(this.audio);
+            const audioEl = this.audio;
+            const sessionToken = this.audioSessionToken;
+
             this.currentAudioVolume = 0;
             this.audio.muted = Boolean(this.isMuted);
             try {
@@ -707,7 +888,10 @@
             const playPromise = this.audio.play();
             if (playPromise && typeof playPromise.then === 'function') {
                 playPromise.then(function () {
-                    if (!self.isOpen || self.isClosing) return;
+                    if (!self.isOpen || self.isClosing || sessionToken !== self.audioSessionToken || audioEl !== self.audio) {
+                        self._stopAudioElement(audioEl);
+                        return;
+                    }
                     self.audioStarted = true;
                     self.audioPausedBySlideshow = false;
                     self._recomputeSyncDuration();
@@ -759,20 +943,23 @@
 
             const self = this;
             const startTime = performance.now();
+            const sessionToken = this.audioSessionToken;
 
             function step(now) {
+                if (!self.audio || !self.isOpen || sessionToken !== self.audioSessionToken || (targetVol > 0 && self.isClosing)) {
+                    self.audioFadeRafId = null;
+                    return;
+                }
                 const t = Math.min(1, (now - startTime) / durationMs);
                 // Smooth sine-in-out curve for gentle cinema fades
                 const eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
                 const nextVol = Math.max(0, Math.min(1, startVol + delta * eased));
                 self.currentAudioVolume = nextVol;
 
-                if (self.audio) {
-                    try {
-                        self.audio.volume = nextVol;
-                    } catch (err) {
-                        // Ignore read-only volume
-                    }
+                try {
+                    self.audio.volume = nextVol;
+                } catch (err) {
+                    // Ignore read-only volume
                 }
 
                 if (t < 1) {
@@ -789,19 +976,25 @@
         _bindRootEvents: function () {
             const self = this;
 
-            this.els.introClose.addEventListener('click', function () {
+            this.els.introClose.addEventListener('click', function (e) {
+                e.stopPropagation();
                 self.close();
             });
 
-            this.els.startBtn.addEventListener('click', function () {
+            this.els.startBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (self.stage !== 'intro') return;
                 self.startSlideshow();
             });
 
-            this.els.watchAgainBtn.addEventListener('click', function () {
+            this.els.watchAgainBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (self.stage !== 'ending') return;
                 self.startSlideshow();
             });
 
-            this.els.backAlbumBtn.addEventListener('click', function () {
+            this.els.backAlbumBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
                 self.close();
             });
 
@@ -996,15 +1189,33 @@
             this.boundVisibilityChange = function () {
                 if (document.hidden) {
                     self.lastTickTime = null;
-                } else if (self.stage === 'slideshow' && self.isPlaying) {
+                    if (self.audio && !self.audio.paused && !self.audioUnavailable) {
+                        try {
+                            self.audio.pause();
+                            self.audioPausedByVisibility = true;
+                        } catch (err) {
+                            // Ignore pause failure on visibility change
+                        }
+                    }
+                } else if (self.isOpen && !self.isClosing && self.stage === 'slideshow' && self.isPlaying) {
                     self.lastTickTime = performance.now();
+                    if (self.audioPausedByVisibility) {
+                        self.audioPausedByVisibility = false;
+                        self._ensureAudioPlayingAndFade(self.isMuted ? 0 : self.volume, 240);
+                    }
                 }
+            };
+
+            this.boundPageHide = function () {
+                self._forceStopAudio();
             };
 
             document.addEventListener('keydown', this.boundKeyDown, true);
             document.addEventListener('fullscreenchange', this.boundFullscreenChange);
             document.addEventListener('webkitfullscreenchange', this.boundFullscreenChange);
             document.addEventListener('visibilitychange', this.boundVisibilityChange);
+            window.addEventListener('pagehide', this.boundPageHide);
+            window.addEventListener('beforeunload', this.boundPageHide);
         },
 
         _unbindGlobalEvents: function () {
@@ -1021,6 +1232,11 @@
                 document.removeEventListener('visibilitychange', this.boundVisibilityChange);
                 this.boundVisibilityChange = null;
             }
+            if (this.boundPageHide) {
+                window.removeEventListener('pagehide', this.boundPageHide);
+                window.removeEventListener('beforeunload', this.boundPageHide);
+                this.boundPageHide = null;
+            }
         },
 
         _clearTimers: function () {
@@ -1031,6 +1247,10 @@
             if (this.hudTimerId) {
                 clearTimeout(this.hudTimerId);
                 this.hudTimerId = null;
+            }
+            if (this.preloadTimerId) {
+                clearTimeout(this.preloadTimerId);
+                this.preloadTimerId = null;
             }
             if (this.endingTimerId) {
                 clearTimeout(this.endingTimerId);
@@ -1047,6 +1267,7 @@
             this.els.ending.classList.toggle('is-active', nextStage === 'ending');
 
             if (nextStage !== 'slideshow') {
+                this.hudVisible = false;
                 this.root.classList.remove('cm-hud-visible', 'is-idle-playing');
             }
         },
@@ -1059,6 +1280,13 @@
                 this.endingTimerId = null;
             }
 
+            if (this._isMobilePerfMode() && this.root) {
+                const backdrops = this.root.querySelectorAll('.cm-slide-backdrop');
+                for (let i = 0; i < backdrops.length; i++) {
+                    backdrops[i].loading = 'lazy';
+                }
+            }
+
             // Reset slide slots cleanly before starting
             this.els.slots.forEach(function (slot) {
                 slot.classList.remove('is-visible', 'is-outgoing', 'is-error');
@@ -1066,8 +1294,10 @@
 
             this.isPlaying = true;
             this.audioPausedBySlideshow = false;
+            this.audioPausedByVisibility = false;
             this.root.classList.remove('is-paused');
             this.activeLyricIndex = -2;
+            this.activeKaraokeWords = [];
             this._syncPlayPauseUi();
             this._setStage('slideshow');
 
@@ -1078,7 +1308,7 @@
         },
 
         enterEnding: function () {
-            if (!this.isOpen || this.stage === 'ending') return;
+            if (!this.isOpen || this.isClosing || this.stage === 'ending') return;
 
             this.isPlaying = false;
             this._stopLoop();
@@ -1351,6 +1581,87 @@
                 this.els.lyricCurrent.classList.remove('is-entering');
             }
             this.activeLyricIndex = -2;
+            this.activeKaraokeWords = [];
+        },
+
+        _renderKaraokeLine: function (item) {
+            const el = this.els.lyricCurrent;
+            if (!el) return;
+
+            this.activeKaraokeWords = [];
+            el.textContent = '';
+
+            const words = item && item.words ? item.words : [];
+            if (!words.length) {
+                el.textContent = (item && item.text) ? item.text : '';
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < words.length; i++) {
+                if (i > 0) {
+                    frag.appendChild(document.createTextNode(' '));
+                }
+                const wordData = words[i];
+                const span = document.createElement('span');
+                span.className = 'cm-lyric-word';
+                span.setAttribute('data-word', wordData.text);
+                span.textContent = wordData.text;
+                frag.appendChild(span);
+
+                this.activeKaraokeWords.push({
+                    el: span,
+                    startTime: wordData.startTime,
+                    endTime: wordData.endTime,
+                    state: 0,
+                    lastPct: -1
+                });
+            }
+            el.appendChild(frag);
+        },
+
+        _updateLyricKaraokeProgress: function (t) {
+            const words = this.activeKaraokeWords;
+            if (!words || !words.length) return;
+
+            for (let i = 0; i < words.length; i++) {
+                const w = words[i];
+                let pct;
+                if (t >= w.endTime) {
+                    pct = 100;
+                } else if (t <= w.startTime) {
+                    pct = 0;
+                } else {
+                    pct = ((t - w.startTime) / Math.max(0.05, w.endTime - w.startTime)) * 100;
+                }
+
+                const nextState = pct >= 100 ? 2 : (pct > 0 ? 1 : 0);
+                if (nextState === 2) {
+                    if (w.state !== 2) {
+                        w.state = 2;
+                        w.el.classList.add('is-sung');
+                        w.el.classList.remove('is-filling');
+                        w.el.style.removeProperty('--wp');
+                    }
+                } else if (nextState === 0) {
+                    if (w.state !== 0) {
+                        w.state = 0;
+                        w.el.classList.remove('is-sung', 'is-filling');
+                        w.el.style.removeProperty('--wp');
+                    }
+                } else {
+                    if (w.state !== 1) {
+                        w.state = 1;
+                        w.el.classList.remove('is-sung');
+                        w.el.classList.add('is-filling');
+                    }
+                    const rounded = Math.round(pct * 2) / 2;
+                    if (w.lastPct !== rounded) {
+                        w.lastPct = rounded;
+                        w.el.style.setProperty('--wp', rounded.toFixed(1) + '%');
+                    }
+                }
+            }
         },
 
         _syncLyrics: function () {
@@ -1384,6 +1695,9 @@
             }
 
             if (idx === this.activeLyricIndex) {
+                if (idx >= 0 && this.lyrics[idx].text) {
+                    this._updateLyricKaraokeProgress(t);
+                }
                 return;
             }
             this.activeLyricIndex = idx;
@@ -1392,20 +1706,34 @@
                 this.root.classList.remove('has-active-lyric');
                 this.els.lyricCurrent.textContent = '';
                 this.els.lyricCurrent.classList.remove('is-entering');
+                this.activeKaraokeWords = [];
                 return;
             }
 
-            const currentLine = this.lyrics[idx].text;
+            const currentItem = this.lyrics[idx];
             const el = this.els.lyricCurrent;
-            el.textContent = currentLine;
+            if (this.lyricAnim) {
+                try {
+                    this.lyricAnim.cancel();
+                } catch (err) {
+                    // Ignore cancelled animation error
+                }
+                this.lyricAnim = null;
+            }
+            this._renderKaraokeLine(currentItem);
+            this._updateLyricKaraokeProgress(t);
+
             if (typeof el.animate === 'function') {
-                el.animate(
-                    [
+                const keyframes = this._isMobilePerfMode()
+                    ? [{ opacity: 0.25 }, { opacity: 1 }]
+                    : [
                         { opacity: 0.2, transform: 'translate3d(0, 4px, 0)' },
                         { opacity: 1, transform: 'translate3d(0, 0, 0)' }
-                    ],
-                    { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-                );
+                    ];
+                this.lyricAnim = el.animate(keyframes, {
+                    duration: this._isMobilePerfMode() ? 200 : 280,
+                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+                });
             }
             this.root.classList.add('has-active-lyric');
         },
@@ -1424,18 +1752,25 @@
         },
 
         _ensureAudioPlayingAndFade: function (targetVol, fadeMs) {
-            if (!this.audio || this.audioUnavailable) return;
+            if (!this.audio || this.audioUnavailable || !this.isOpen || this.isClosing) return;
+            this._trackAudio(this.audio);
             const self = this;
+            const audioEl = this.audio;
+            const sessionToken = this.audioSessionToken;
 
             if (this.audio.paused) {
                 const p = this.audio.play();
                 if (p && typeof p.then === 'function') {
                     p.then(function () {
-                        if (!self.isOpen || self.isClosing) return;
+                        if (!self.isOpen || self.isClosing || sessionToken !== self.audioSessionToken || audioEl !== self.audio) {
+                            self._stopAudioElement(audioEl);
+                            return;
+                        }
                         self.audioStarted = true;
                         self._fadeAudioTo(targetVol, fadeMs);
                         self._syncMusicUi();
                     }).catch(function () {
+                        if (!self.isOpen || self.isClosing || sessionToken !== self.audioSessionToken) return;
                         self.audioStarted = false;
                         self._syncMusicUi();
                     });
@@ -1588,15 +1923,13 @@
         },
 
         _preloadIndex: function (index) {
-            if (index < 0 || index >= this.slides.length) return;
-            this._loadSlideAsset(this.slides[index].src);
+            if (index < 0 || index >= this.slides.length) return Promise.resolve(null);
+            return this._loadSlideAsset(this.slides[index].src);
         },
 
         _preloadAround: function (index) {
-            const lookAhead = (window.innerWidth <= 768) ? 2 : 3;
-            for (let step = 1; step <= lookAhead; step++) {
-                this._preloadIndex(index + step);
-            }
+            const isMobile = this._isMobilePerfMode();
+            const lookAhead = isMobile ? 1 : 2;
 
             // Keep cache focused on nearby window to conserve mobile & desktop RAM
             const keepSrcs = new Set();
@@ -1608,6 +1941,24 @@
                     this.imageCache.delete(key);
                 }
             }
+
+            if (this.preloadTimerId) {
+                clearTimeout(this.preloadTimerId);
+                this.preloadTimerId = null;
+            }
+
+            // Defer preloading until after crossfade starts so mobile decoders do not stutter
+            const self = this;
+            this.preloadTimerId = window.setTimeout(function () {
+                self.preloadTimerId = null;
+                if (!self.isOpen || self.isClosing) return;
+
+                self._preloadIndex(index + 1).then(function () {
+                    if (!isMobile && self.isOpen && !self.isClosing && self.currentIndex === index) {
+                        self._preloadIndex(index + 2);
+                    }
+                });
+            }, isMobile ? 380 : 180);
         },
 
         _hideLoader: function () {
@@ -1635,8 +1986,10 @@
 
         _showHud: function (autoHide) {
             if (!this.root || this.stage !== 'slideshow') return;
+            this.hudVisible = true;
             this.root.classList.add('cm-hud-visible');
             this.root.classList.remove('is-idle-playing');
+            this._syncProgressBar(this.currentSlideRatio || 0, true);
 
             if (this.hudTimerId) {
                 clearTimeout(this.hudTimerId);
@@ -1669,6 +2022,7 @@
                 this.hudTimerId = null;
             }
             if (!this.root || this.isPointerInsideHud || this.isScrubbing) return;
+            this.hudVisible = false;
             this.root.classList.remove('cm-hud-visible');
             if (this.isPlaying && this.stage === 'slideshow') {
                 this.root.classList.add('is-idle-playing');
@@ -1682,13 +2036,20 @@
             this.els.counter.textContent = padTwo(current) + ' / ' + padTwo(total);
         },
 
-        _syncProgressBar: function (slideRatio) {
+        _syncProgressBar: function (slideRatio, force) {
+            this.currentSlideRatio = slideRatio;
             if (!this.els.progressFill || !this.slides.length) return;
-            const overall = ((this.currentIndex + slideRatio) / this.slides.length) * 100;
-            const clamped = Math.max(0, Math.min(100, overall));
-            this.els.progressFill.style.width = clamped.toFixed(2) + '%';
+            if (!force && !this.hudVisible && !this.isScrubbing) return;
+
+            const overallRatio = Math.max(0, Math.min(1, (this.currentIndex + slideRatio) / this.slides.length));
+            this.els.progressFill.style.transform = 'scaleX(' + overallRatio.toFixed(4) + ')';
+
             if (this.els.progressWrap) {
-                this.els.progressWrap.setAttribute('aria-valuenow', String(Math.round(clamped)));
+                const rounded = Math.round(overallRatio * 100);
+                if (rounded !== this.lastProgressAriaValue) {
+                    this.lastProgressAriaValue = rounded;
+                    this.els.progressWrap.setAttribute('aria-valuenow', String(rounded));
+                }
             }
         },
 

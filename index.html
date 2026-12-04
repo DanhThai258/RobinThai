@@ -5,7 +5,9 @@
     <title>Robin Thai | Personal Space</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/cinematic.css">
     <style>
         :root {
             --primary: #fcd34d;
@@ -794,24 +796,162 @@
         }
         .project-link:hover { color: var(--accent); }
 
-        /* ─── HOBBIES ─── */
+        /* ─── HOBBIES: ANIMATED & FLOATING CARDS ─── */
         #hobbies .hobbies-grid {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 12px; margin-top: 32px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 14px;
+            margin-top: 32px;
         }
         .hobby-card {
-            padding: 22px 14px; text-align: center;
-            border-radius: 18px; background: rgba(12,10,6,0.65); border: 1px solid var(--border);
-            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            transition: all 0.3s; cursor: default;
+            padding: 24px 16px;
+            text-align: center;
+            border-radius: 20px;
+            background: rgba(14, 11, 7, 0.72);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            cursor: pointer;
+            position: relative;
+            user-select: none;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.3s ease,
+                        border-color 0.3s ease,
+                        box-shadow 0.3s ease;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
         }
+
+        /* Ambient floating waves for each card */
+        .hobby-card:nth-child(1) { animation: hobbyFloat 3.6s ease-in-out infinite; animation-delay: 0s; }
+        .hobby-card:nth-child(2) { animation: hobbyFloat 4.2s ease-in-out infinite; animation-delay: 0.5s; }
+        .hobby-card:nth-child(3) { animation: hobbyFloat 3.8s ease-in-out infinite; animation-delay: 1.0s; }
+        .hobby-card:nth-child(4) { animation: hobbyFloat 4.4s ease-in-out infinite; animation-delay: 1.5s; }
+        .hobby-card:nth-child(5) { animation: hobbyFloat 3.9s ease-in-out infinite; animation-delay: 2.0s; }
+
+        @keyframes hobbyFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-7px); }
+        }
+
         .hobby-card:hover {
-            background: rgba(18,15,10,0.78); border-color: var(--border-hover);
-            transform: translateY(-4px);
+            animation-play-state: paused;
+            transform: translateY(-10px) scale(1.04);
+            background: rgba(20, 16, 10, 0.88);
         }
-        .hobby-emoji { font-size: 32px; margin-bottom: 8px; display: block; }
-        .hobby-name { font-size: 13px; font-weight: 600; color: #fff; }
-        .hobby-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+        /* Themed Glow & Border on Hover */
+        .hobby-card.hobby-photo:hover {
+            border-color: rgba(255, 255, 255, 0.6);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(255, 255, 255, 0.25);
+        }
+        .hobby-card.hobby-music:hover {
+            border-color: rgba(244, 63, 94, 0.6);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(244, 63, 94, 0.3);
+        }
+        .hobby-card.hobby-winter:hover {
+            border-color: rgba(56, 189, 248, 0.65);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(56, 189, 248, 0.35);
+        }
+        .hobby-card.hobby-coffee:hover {
+            border-color: rgba(245, 158, 11, 0.6);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(245, 158, 11, 0.3);
+        }
+        .hobby-card.hobby-gaming:hover {
+            border-color: rgba(168, 85, 247, 0.65);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(168, 85, 247, 0.35);
+        }
+
+        .hobby-emoji {
+            font-size: 34px;
+            margin-bottom: 10px;
+            display: inline-block;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
+        }
+        .hobby-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: -0.2px;
+            transition: color 0.25s ease;
+        }
+        .hobby-card:hover .hobby-name {
+            color: var(--primary);
+        }
+        .hobby-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            transition: color 0.25s ease;
+        }
+        .hobby-card:hover .hobby-sub {
+            color: var(--text-sub);
+        }
+
+        /* ─── SPECIFIC EMOJI MICRO-ANIMATIONS ─── */
+        /* 1. Photography: Flash snap & camera tilt */
+        .hobby-photo:hover .hobby-emoji {
+            animation: cameraSnap 0.5s ease-in-out infinite alternate;
+        }
+        @keyframes cameraSnap {
+            0% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+            35% { transform: scale(0.9) rotate(-10deg); filter: brightness(1.7) drop-shadow(0 0 10px #fff); }
+            70% { transform: scale(1.25) rotate(8deg); filter: brightness(1); }
+            100% { transform: scale(1.15) rotate(0deg); filter: drop-shadow(0 0 8px rgba(255,255,255,0.7)); }
+        }
+
+        /* 2. Music: Rhythm groove & bounce */
+        .hobby-music .hobby-emoji {
+            animation: musicGroove 2.6s ease-in-out infinite;
+        }
+        .hobby-music:hover .hobby-emoji {
+            animation: musicVibe 0.4s ease-in-out infinite alternate;
+        }
+        @keyframes musicGroove {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-8deg) translateY(-3px) scale(1.06); }
+            75% { transform: rotate(8deg) translateY(-3px) scale(1.06); }
+        }
+        @keyframes musicVibe {
+            0% { transform: rotate(-14deg) translateY(-2px) scale(1.12); filter: drop-shadow(0 0 8px #f43f5e); }
+            100% { transform: rotate(14deg) translateY(-6px) scale(1.24); filter: drop-shadow(0 0 15px #fb7185); }
+        }
+
+        /* 3. Winter: Continuous crystal spin & ice glow */
+        .hobby-winter .hobby-emoji {
+            animation: snowflakeSpin 8s linear infinite;
+        }
+        .hobby-winter:hover .hobby-emoji {
+            animation: snowflakeSpin 2s linear infinite;
+            filter: drop-shadow(0 0 10px #38bdf8) drop-shadow(0 0 20px #7dd3fc);
+        }
+        @keyframes snowflakeSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 4. Coffee: Warm steam rising & floating */
+        .hobby-coffee:hover .hobby-emoji {
+            animation: coffeeSteam 0.75s ease-in-out infinite alternate;
+            filter: drop-shadow(0 0 10px #f59e0b);
+        }
+        @keyframes coffeeSteam {
+            0% { transform: translateY(0) rotate(0deg) scale(1); }
+            50% { transform: translateY(-4px) rotate(-6deg) scale(1.12); }
+            100% { transform: translateY(-8px) rotate(6deg) scale(1.2); }
+        }
+
+        /* 5. Gaming: Haptic gamepad rumble */
+        .hobby-gaming:hover .hobby-emoji {
+            animation: gamepadRumble 0.28s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px #a855f7) drop-shadow(0 0 20px #c084fc);
+        }
+        @keyframes gamepadRumble {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1.15); }
+            25% { transform: translate(-2px, -2px) rotate(-5deg) scale(1.2); }
+            50% { transform: translate(2px, 1px) rotate(4deg) scale(1.2); }
+            75% { transform: translate(-1px, 2px) rotate(-3deg) scale(1.2); }
+            100% { transform: translate(0, 0) rotate(0deg) scale(1.15); }
+        }
 
         /* ─── ALBUM BOX (Cái ô Album kỷ niệm) ─── */
         .album-box-card {
@@ -2167,27 +2307,27 @@
             <p class="section-sub">Things that make me happy and shape who I am.</p>
 
             <div class="hobbies-grid">
-                <div class="hobby-card">
+                <div class="hobby-card hobby-photo">
                     <span class="hobby-emoji">📷</span>
                     <div class="hobby-name">Photography</div>
                     <div class="hobby-sub">Capturing moments</div>
                 </div>
-                <div class="hobby-card">
+                <div class="hobby-card hobby-music">
                     <span class="hobby-emoji">🎵</span>
                     <div class="hobby-name">Music</div>
                     <div class="hobby-sub">Listen &amp; feel</div>
                 </div>
-                <div class="hobby-card">
+                <div class="hobby-card hobby-winter">
                     <span class="hobby-emoji">❄️</span>
                     <div class="hobby-name">Winter</div>
                     <div class="hobby-sub">Winter vibes</div>
                 </div>
-                <div class="hobby-card">
+                <div class="hobby-card hobby-coffee">
                     <span class="hobby-emoji">☕</span>
                     <div class="hobby-name">Coffee</div>
                     <div class="hobby-sub">Morning ritual</div>
                 </div>
-                <div class="hobby-card">
+                <div class="hobby-card hobby-gaming">
                     <span class="hobby-emoji">🎮</span>
                     <div class="hobby-name">Gaming</div>
                     <div class="hobby-sub">End-of-day chill</div>
@@ -2229,9 +2369,11 @@
                     <p class="album-description">
                        Beautiful memories with my friends and family, captured and treasured forever. Every photo tells a story of laughter, happiness, and unforgettable moments. These are the precious memories I will always carry with me. Tap to explore my full photo collection!
                     </p>
-                    <button class="btn-view-album" type="button">
-                        <i class="fas fa-folder-open"></i> Open Album (32 Photos)
-                    </button>
+                    <div class="album-actions">
+                        <button class="btn-enter-memories" type="button" onclick="event.stopPropagation(); openCinematicMemories();">
+                            <i class="fas fa-film"></i> ENTER MY MEMORIES
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2246,11 +2388,16 @@
                     <h3 class="album-modal-title">
                         <i class="fas fa-images"></i> My Memories
                     </h3>
-                    <span class="album-modal-sub">32 captured moments · Graduation & Life</span>
+                    <span class="album-modal-sub">Moments captured in life</span>
                 </div>
-                <button class="album-modal-btn-close" onclick="closeAlbumModal()" type="button">
-                    <i class="fas fa-times"></i> Close
-                </button>
+                <div class="album-modal-actions">
+                    <button class="btn-enter-memories btn-enter-memories--compact" onclick="openCinematicMemories()" type="button">
+                        <i class="fas fa-film"></i> ENTER MY MEMORIES
+                    </button>
+                    <button class="album-modal-btn-close" onclick="closeAlbumModal()" type="button">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                </div>
             </div>
 
             <!-- Grid 32 photos -->
@@ -2485,7 +2632,8 @@
             const modal = document.getElementById('lightboxModal');
             const img = document.getElementById('lightboxImg');
             const counter = document.getElementById('lightboxCounter');
-            img.src = galleryImages[index];
+            const item = galleryImages[index];
+            img.src = typeof item === 'string' ? item : item.src;
             counter.textContent = `${index + 1} / ${galleryImages.length}`;
             modal.classList.add('open');
             document.body.style.overflow = 'hidden';
@@ -2799,6 +2947,11 @@
                 if (entry.isIntersecting) {
                     entry.target.style.opacity = '1';
                     entry.target.style.transform = 'translateY(0)';
+                    if (entry.target.classList.contains('hobby-card')) {
+                        setTimeout(() => {
+                            entry.target.style.transform = '';
+                        }, 550);
+                    }
                 }
             });
         }, { threshold: 0.08 });
@@ -2809,6 +2962,28 @@
             el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
             fadeObserver.observe(el);
         });
+
+        // ─── Hobby Cards 3D Interactive Tilt & Click Pop ───
+        document.querySelectorAll('.hobby-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                const rotateX = -(y / (rect.height / 2)) * 12;
+                const rotateY = (x / (rect.width / 2)) * 12;
+                card.style.transform = `perspective(500px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-12px) scale(1.06)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = '';
+            });
+            card.addEventListener('pointerdown', () => {
+                card.style.transform = 'scale(0.95)';
+            });
+            card.addEventListener('pointerup', () => {
+                setTimeout(() => { card.style.transform = ''; }, 180);
+            });
+        });
     </script>
+    <script src="js/cinematic.js"></script>
 </body>
 </html>

@@ -3,9 +3,14 @@
 
     const DEFAULT_CONFIG = {
         musicSrc: 'assets/music/background.mp3',
+        lyricsSrc: 'assets/music/Roi Mot Ngay.lrc',
+        lyricsEnabled: true,
+        lyricsOffsetSec: 0,
+        syncSlidesToMusic: true,
+        endingFadeReserveSec: 2.0,
         defaultVolume: 0.65,
         slideDuration: 5200,
-        transitionDuration: 1300,
+        transitionDuration: 1050,
         musicFadeInMs: 2200,
         musicFadeOutMs: 2400,
         hudAutoHideMs: 3200
@@ -24,7 +29,9 @@
         const userConfig = (typeof window.CINEMATIC_CONFIG === 'object' && window.CINEMATIC_CONFIG)
             ? window.CINEMATIC_CONFIG
             : {};
-        return Object.assign({}, DEFAULT_CONFIG, userConfig);
+        const merged = Object.assign({}, DEFAULT_CONFIG, userConfig);
+        merged._hasExplicitSlideDuration = typeof userConfig.slideDuration === 'number';
+        return merged;
     }
 
     function getSlides() {
@@ -57,6 +64,58 @@
 
     function padTwo(num) {
         return num < 10 ? '0' + num : String(num);
+    }
+
+    function parseLrc(rawText) {
+        if (!rawText || typeof rawText !== 'string') return [];
+        const lines = rawText.split(/\r?\n/);
+        const items = [];
+        let fileOffsetSec = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+
+            const offsetMatch = line.match(/^\[offset:([+-]?\d+)\]$/i);
+            if (offsetMatch) {
+                fileOffsetSec = (Number(offsetMatch[1]) || 0) / 1000;
+                continue;
+            }
+
+            const timeTags = [];
+            const tagRegex = /\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+            let match;
+            let lastIndex = 0;
+
+            while ((match = tagRegex.exec(line)) !== null) {
+                const mins = Number(match[1]) || 0;
+                const secs = Number(match[2]) || 0;
+                const fracRaw = match[3] || '0';
+                const frac = fracRaw.length === 3
+                    ? Number(fracRaw) / 1000
+                    : fracRaw.length === 2
+                        ? Number(fracRaw) / 100
+                        : Number(fracRaw) / 10;
+                timeTags.push(mins * 60 + secs + frac);
+                lastIndex = tagRegex.lastIndex;
+            }
+
+            if (timeTags.length > 0) {
+                const lyricText = line.slice(lastIndex).trim();
+                for (let j = 0; j < timeTags.length; j++) {
+                    items.push({
+                        time: Math.max(0, timeTags[j] + fileOffsetSec),
+                        text: lyricText
+                    });
+                }
+            }
+        }
+
+        items.sort(function (a, b) {
+            return a.time - b.time;
+        });
+
+        return items;
     }
 
     function createGrainDataUrl() {
@@ -101,7 +160,8 @@
         compress: '<path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
         replay: '<path d="M3 12a9 9 0 103-6.7L3 8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
         images: '<rect x="3" y="5" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M7 17v2a2 2 0 002 2h10a2 2 0 002-2V9a2 2 0 00-2-2h-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>',
-        film: '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+        film: '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+        lyrics: '<path d="M4 6h16M4 11h12M4 16h8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M18 14v5a2 2 0 11-2-2c.7 0 1.4.3 2 .8V13l3-.8V17a2 2 0 11-2-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
     };
 
     function svgIcon(name, extraClass) {
@@ -132,6 +192,14 @@
             : '';
 
         root.innerHTML =
+            '<svg width="0" height="0" style="position:absolute;pointer-events:none;opacity:0" aria-hidden="true">' +
+                '<defs>' +
+                    '<clipPath id="cmFilmGateClip" clipPathUnits="objectBoundingBox">' +
+                        '<path d="M 0.024,0.012 C 0.28,0.005 0.72,0.006 0.976,0.012 C 0.992,0.016 0.995,0.035 0.996,0.22 C 0.997,0.52 0.995,0.78 0.994,0.978 C 0.992,0.991 0.976,0.995 0.945,0.996 C 0.68,0.992 0.28,0.994 0.028,0.992 C 0.011,0.989 0.006,0.972 0.005,0.945 C 0.004,0.68 0.006,0.34 0.007,0.042 C 0.008,0.020 0.013,0.014 0.024,0.012 Z"/>' +
+                    '</clipPath>' +
+                '</defs>' +
+            '</svg>' +
+
             '<!-- Atmospheric Film Overlays -->' +
             '<div class="cm-atmosphere" aria-hidden="true">' +
                 '<div class="cm-light-leak"></div>' +
@@ -160,14 +228,28 @@
                 '<div class="cm-slide-slot" data-slot="0">' +
                     '<div class="cm-slide-backdrop-wrap"><img class="cm-slide-backdrop" src="" alt="" aria-hidden="true"></div>' +
                     '<div class="cm-slide-foreground">' +
-                        '<div class="cm-slide-frame"><img class="cm-slide-img" src="" alt="Memory"></div>' +
+                        '<div class="cm-film-strip">' +
+                            '<div class="cm-film-sprocket-col" aria-hidden="true"><div class="cm-film-sprocket"></div></div>' +
+                            '<div class="cm-film-gate">' +
+                                '<img class="cm-slide-img" src="" alt="Memory">' +
+                                '<div class="cm-film-gate-feather" aria-hidden="true"></div>' +
+                            '</div>' +
+                            '<div class="cm-film-edge-right" aria-hidden="true"></div>' +
+                        '</div>' +
                         '<div class="cm-slide-fallback">' + svgIcon('film', 'cm-icon--lg') + '<span>Moment unavailable</span></div>' +
                     '</div>' +
                 '</div>' +
                 '<div class="cm-slide-slot" data-slot="1">' +
                     '<div class="cm-slide-backdrop-wrap"><img class="cm-slide-backdrop" src="" alt="" aria-hidden="true"></div>' +
                     '<div class="cm-slide-foreground">' +
-                        '<div class="cm-slide-frame"><img class="cm-slide-img" src="" alt="Memory"></div>' +
+                        '<div class="cm-film-strip">' +
+                            '<div class="cm-film-sprocket-col" aria-hidden="true"><div class="cm-film-sprocket"></div></div>' +
+                            '<div class="cm-film-gate">' +
+                                '<img class="cm-slide-img" src="" alt="Memory">' +
+                                '<div class="cm-film-gate-feather" aria-hidden="true"></div>' +
+                            '</div>' +
+                            '<div class="cm-film-edge-right" aria-hidden="true"></div>' +
+                        '</div>' +
                         '<div class="cm-slide-fallback">' + svgIcon('film', 'cm-icon--lg') + '<span>Moment unavailable</span></div>' +
                     '</div>' +
                 '</div>' +
@@ -175,6 +257,9 @@
                     '<span class="cm-loader-dot"></span><span class="cm-loader-dot"></span><span class="cm-loader-dot"></span>' +
                 '</div>' +
                 '<div class="cm-caption-layer"><p class="cm-caption-text" id="cmCaptionText"></p></div>' +
+                '<div class="cm-lyrics-layer" id="cmLyricsLayer" aria-live="polite">' +
+                    '<p class="cm-lyric-current" id="cmLyricCurrent"></p>' +
+                '</div>' +
             '</section>' +
 
             '<!-- Stage C: Ending Screen -->' +
@@ -236,6 +321,9 @@
                         '</div>' +
 
                         '<div class="cm-volume-group">' +
+                            '<button type="button" class="cm-btn-icon" id="cmLyricsToggleBtn" aria-label="Lyrics On or Off" title="Lyrics On / Off (L)">' +
+                                svgIcon('lyrics') +
+                            '</button>' +
                             '<button type="button" class="cm-btn-icon" id="cmMusicToggleBtn" aria-label="Music On or Off" title="Music On / Off">' +
                                 svgIcon('volumeHigh') +
                             '</button>' +
@@ -274,13 +362,19 @@
         didSwipe: false,
         prevBodyOverflow: '',
 
-        // Audio state
+        // Audio & Lyrics state
         audio: null,
         audioUnavailable: false,
         audioStarted: false,
+        audioPausedBySlideshow: false,
+        syncedSlideDurationMs: 0,
         isMuted: false,
         volume: 0.65,
         currentAudioVolume: 0,
+        lyrics: [],
+        lyricsEnabled: true,
+        activeLyricIndex: -2,
+        lyricsRafId: null,
 
         // Preload window cache: src -> { img, status: 'loading' | 'ready' | 'error', width, height, promise }
         imageCache: new Map(),
@@ -321,7 +415,13 @@
             this.isMuted = false;
             this.audioUnavailable = false;
             this.audioStarted = false;
+            this.audioPausedBySlideshow = false;
+            this.syncedSlideDurationMs = 0;
             this.currentAudioVolume = 0;
+            this.lyrics = [];
+            this.lyricsEnabled = this.config.lyricsEnabled !== false;
+            this.activeLyricIndex = -2;
+            this.lyricsRafId = null;
 
             this.prevBodyOverflow = document.body.style.overflow;
             document.body.style.overflow = 'hidden';
@@ -331,19 +431,24 @@
             this._cacheElements();
             this._applyGrainTexture();
             this._initAudio();
+            this._initLyrics();
             this._bindRootEvents();
             this._bindGlobalEvents();
             this._syncVolumeUi();
+            this._syncLyricsUi();
             this._syncCounter();
 
             // Force reflow before opening transition
             void this.root.offsetWidth;
             this.root.classList.add('is-open');
 
-            // Preload first two photos quietly while visitor views Intro Screen
+            // Preload first three photos quietly while visitor views Intro Screen
             this._preloadIndex(0);
             if (this.slides.length > 1) {
                 this._preloadIndex(1);
+            }
+            if (this.slides.length > 2) {
+                this._preloadIndex(2);
             }
         },
 
@@ -354,6 +459,7 @@
             this.isPlaying = false;
 
             this._stopLoop();
+            this._stopLyricsLoop();
             this._clearTimers();
             this._unbindGlobalEvents();
 
@@ -397,6 +503,7 @@
                 this.closeTimerId = null;
             }
             this._stopLoop();
+            this._stopLyricsLoop();
             this._clearTimers();
             this._stopAudioFade();
             this._unbindGlobalEvents();
@@ -436,6 +543,8 @@
                 slots: r.querySelectorAll('.cm-slide-slot'),
                 loader: r.querySelector('#cmLoader'),
                 caption: r.querySelector('#cmCaptionText'),
+                lyricCurrent: r.querySelector('#cmLyricCurrent'),
+                lyricsToggleBtn: r.querySelector('#cmLyricsToggleBtn'),
                 ending: r.querySelector('#cmEnding'),
                 watchAgainBtn: r.querySelector('#cmWatchAgainBtn'),
                 backAlbumBtn: r.querySelector('#cmBackAlbumBtn'),
@@ -461,27 +570,117 @@
             }
         },
 
+        _shouldSyncToMusic: function () {
+            return Boolean(
+                this.config &&
+                this.config.syncSlidesToMusic !== false &&
+                !this.config._hasExplicitSlideDuration
+            );
+        },
+
+        _recomputeSyncDuration: function () {
+            if (!this._shouldSyncToMusic() || !this.audio || !this.slides.length) {
+                this.syncedSlideDurationMs = 0;
+                return;
+            }
+            const dur = this.audio.duration;
+            if (!Number.isFinite(dur) || dur <= 4) {
+                this.syncedSlideDurationMs = 0;
+                return;
+            }
+            const reserve = Math.min(Number(this.config.endingFadeReserveSec) || 2.0, dur * 0.12);
+            const targetShowSec = Math.max(this.slides.length * 1.5, dur - reserve);
+            this.syncedSlideDurationMs = (targetShowSec / this.slides.length) * 1000;
+        },
+
+        _getSlideDurationMs: function () {
+            if (this._shouldSyncToMusic() && this.syncedSlideDurationMs > 0) {
+                return this.syncedSlideDurationMs;
+            }
+            return this.config.slideDuration;
+        },
+
+        _isAudioClockActive: function () {
+            return Boolean(
+                this._shouldSyncToMusic() &&
+                this.syncedSlideDurationMs > 0 &&
+                this.audio &&
+                !this.audioUnavailable &&
+                this.audioStarted &&
+                !this.audio.paused
+            );
+        },
+
         _initAudio: function () {
             const self = this;
             try {
                 const audio = new Audio();
-                audio.loop = true;
-                audio.preload = 'metadata';
+                audio.loop = !this._shouldSyncToMusic();
+                audio.preload = 'auto';
                 audio.volume = 0;
+                audio.muted = false;
+
+                audio.addEventListener('loadedmetadata', function () {
+                    self._recomputeSyncDuration();
+                });
+
+                audio.addEventListener('timeupdate', function () {
+                    if (self.isOpen && !self.isClosing && self.stage === 'slideshow') {
+                        self._syncLyrics();
+                    }
+                });
+
+                audio.addEventListener('ended', function () {
+                    if (self.isOpen && !self.isClosing && self.stage === 'slideshow' && self._shouldSyncToMusic()) {
+                        self.enterEnding();
+                    }
+                });
 
                 audio.addEventListener('error', function () {
                     self.audioUnavailable = true;
                     self.audioStarted = false;
+                    self.syncedSlideDurationMs = 0;
                     self._syncMusicUi();
+                    self._syncLyrics();
                 });
 
                 audio.src = this.config.musicSrc;
+                audio.load();
                 this.audio = audio;
             } catch (err) {
                 this.audioUnavailable = true;
                 this.audio = null;
             }
             this._syncMusicUi();
+        },
+
+        _initLyrics: function () {
+            const self = this;
+            let raw = '';
+            if (typeof this.config.lyrics === 'string') {
+                raw = this.config.lyrics;
+            } else if (typeof window.CINEMATIC_LYRICS === 'string') {
+                raw = window.CINEMATIC_LYRICS;
+            }
+            this.lyrics = parseLrc(raw);
+            this._syncLyricsUi();
+
+            // Optionally load external .lrc file when running over HTTP(S)
+            if (this.config.lyricsSrc && /^https?:/i.test(window.location.protocol)) {
+                fetch(this.config.lyricsSrc)
+                    .then(function (res) { return res.ok ? res.text() : ''; })
+                    .then(function (txt) {
+                        if (!self.isOpen || self.isClosing || !txt) return;
+                        const parsed = parseLrc(txt);
+                        if (parsed.length) {
+                            self.lyrics = parsed;
+                            self.activeLyricIndex = -2;
+                            self._syncLyricsUi();
+                            self._syncLyrics();
+                        }
+                    })
+                    .catch(function () {});
+            }
         },
 
         _startMusicWithFadeIn: function () {
@@ -498,6 +697,7 @@
             }
 
             this.currentAudioVolume = 0;
+            this.audio.muted = Boolean(this.isMuted);
             try {
                 this.audio.volume = 0;
             } catch (err) {
@@ -509,6 +709,8 @@
                 playPromise.then(function () {
                     if (!self.isOpen || self.isClosing) return;
                     self.audioStarted = true;
+                    self.audioPausedBySlideshow = false;
+                    self._recomputeSyncDuration();
                     const target = self.isMuted ? 0 : self.volume;
                     self._fadeAudioTo(target, self.config.musicFadeInMs);
                     self._syncMusicUi();
@@ -519,6 +721,8 @@
                 });
             } else {
                 this.audioStarted = true;
+                this.audioPausedBySlideshow = false;
+                this._recomputeSyncDuration();
                 this._fadeAudioTo(this.isMuted ? 0 : this.volume, this.config.musicFadeInMs);
                 this._syncMusicUi();
             }
@@ -627,6 +831,13 @@
                 e.stopPropagation();
                 self.nextSlide();
             });
+
+            if (this.els.lyricsToggleBtn) {
+                this.els.lyricsToggleBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    self.toggleLyrics();
+                });
+            }
 
             this.els.musicToggleBtn.addEventListener('click', function (e) {
                 e.stopPropagation();
@@ -769,6 +980,11 @@
                         e.stopPropagation();
                         self.prevSlide();
                         self._showHud(true);
+                    } else if (e.key === 'l' || e.key === 'L') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        self.toggleLyrics();
+                        self._showHud(true);
                     }
                 }
             };
@@ -849,13 +1065,16 @@
             });
 
             this.isPlaying = true;
+            this.audioPausedBySlideshow = false;
             this.root.classList.remove('is-paused');
+            this.activeLyricIndex = -2;
             this._syncPlayPauseUi();
             this._setStage('slideshow');
 
             this._startMusicWithFadeIn();
+            this._startLyricsLoop();
             this._showHud(true);
-            this.goToSlide(0);
+            this.goToSlide(0, { seekAudio: false });
         },
 
         enterEnding: function () {
@@ -863,6 +1082,8 @@
 
             this.isPlaying = false;
             this._stopLoop();
+            this._stopLyricsLoop();
+            this._clearLyricsDisplay();
             this._hideLoader();
             if (this.hudTimerId) {
                 clearTimeout(this.hudTimerId);
@@ -894,7 +1115,63 @@
             }, 900);
         },
 
-        goToSlide: function (index) {
+        _renderSlideAsset: function (targetIndex, slide, asset) {
+            const nextSlotIdx = this.activeSlot === 0 ? 1 : 0;
+            const currentSlot = this.els.slots[this.activeSlot];
+            const nextSlot = this.els.slots[nextSlotIdx];
+
+            const mainImg = nextSlot.querySelector('.cm-slide-img');
+            const backdropImg = nextSlot.querySelector('.cm-slide-backdrop');
+
+            nextSlot.classList.remove('is-landscape', 'is-portrait', 'is-square', 'is-error', 'is-outgoing');
+
+            if (asset.status === 'error') {
+                nextSlot.classList.add('is-error');
+                mainImg.removeAttribute('src');
+                backdropImg.removeAttribute('src');
+            } else {
+                const ratio = asset.height ? (asset.width / asset.height) : 1;
+                if (ratio > 1.08) {
+                    nextSlot.classList.add('is-landscape');
+                } else if (ratio < 0.92) {
+                    nextSlot.classList.add('is-portrait');
+                } else {
+                    nextSlot.classList.add('is-square');
+                }
+
+                backdropImg.src = slide.src;
+                mainImg.src = slide.src;
+                mainImg.alt = slide.caption || ('Memory ' + (targetIndex + 1));
+
+                // Reset and apply smooth Ken Burns preset without forced layout reflow
+                KB_CLASSES.forEach(function (cls) {
+                    mainImg.classList.remove(cls);
+                });
+                const kbClass = KB_CLASSES[targetIndex % KB_CLASSES.length];
+                requestAnimationFrame(function () {
+                    if (mainImg && mainImg.isConnected) {
+                        mainImg.classList.add(kbClass);
+                    }
+                });
+            }
+
+            if (currentSlot !== nextSlot) {
+                currentSlot.classList.remove('is-visible');
+                currentSlot.classList.add('is-outgoing');
+            }
+            nextSlot.classList.add('is-visible');
+            this.activeSlot = nextSlotIdx;
+
+            if (slide.caption) {
+                this._updateCaption(slide.caption);
+            }
+
+            if (this.isPlaying && this.stage === 'slideshow') {
+                this._startLoop();
+            }
+        },
+
+        goToSlide: function (index, options) {
             if (!this.isOpen || this.isClosing) return;
 
             if (index >= this.slides.length) {
@@ -908,6 +1185,20 @@
             this.lastTickTime = null;
             this._stopLoop();
 
+            if (options && options.seekAudio && this._shouldSyncToMusic() && this.syncedSlideDurationMs > 0 && this.audio && !this.audioUnavailable) {
+                const targetTimeSec = (targetIndex * this._getSlideDurationMs()) / 1000;
+                const safeMax = Number.isFinite(this.audio.duration) && this.audio.duration > 0.5
+                    ? this.audio.duration - 0.3
+                    : targetTimeSec;
+                try {
+                    this.audio.currentTime = Math.max(0, Math.min(targetTimeSec, safeMax));
+                    this.activeLyricIndex = -2;
+                    this._syncLyrics();
+                } catch (err) {
+                    // Ignore seek errors while stream metadata settles
+                }
+            }
+
             this._syncCounter();
             this._syncProgressBar(0);
 
@@ -917,6 +1208,17 @@
 
             // Fade out previous caption first
             this._updateCaption('');
+
+            // Preload upcoming slides in advance
+            this._preloadAround(targetIndex);
+
+            // Fast synchronous path if already cached & decoded (eliminates mobile delay)
+            const cached = this.imageCache.get(slide.src);
+            if (cached && (cached.status === 'ready' || cached.status === 'error')) {
+                this._hideLoader();
+                this._renderSlideAsset(targetIndex, slide, cached);
+                return;
+            }
 
             // Delayed loader only shows if image isn't ready quickly
             if (this.loaderTimerId) {
@@ -928,80 +1230,26 @@
                 }
             }, 250);
 
-            // Preload upcoming slides in advance
-            this._preloadAround(targetIndex);
-
             this._loadSlideAsset(slide.src).then(function (asset) {
                 if (!self.isOpen || self.isClosing || self.loadRequestId !== reqId) {
                     return;
                 }
-
                 self._hideLoader();
-
-                const nextSlotIdx = self.activeSlot === 0 ? 1 : 0;
-                const currentSlot = self.els.slots[self.activeSlot];
-                const nextSlot = self.els.slots[nextSlotIdx];
-
-                const mainImg = nextSlot.querySelector('.cm-slide-img');
-                const backdropImg = nextSlot.querySelector('.cm-slide-backdrop');
-
-                nextSlot.classList.remove('is-landscape', 'is-portrait', 'is-square', 'is-error', 'is-outgoing');
-
-                if (asset.status === 'error') {
-                    nextSlot.classList.add('is-error');
-                    mainImg.removeAttribute('src');
-                    backdropImg.removeAttribute('src');
-                } else {
-                    const ratio = asset.height ? (asset.width / asset.height) : 1;
-                    if (ratio > 1.08) {
-                        nextSlot.classList.add('is-landscape');
-                    } else if (ratio < 0.92) {
-                        nextSlot.classList.add('is-portrait');
-                    } else {
-                        nextSlot.classList.add('is-square');
-                    }
-
-                    backdropImg.src = slide.src;
-                    mainImg.src = slide.src;
-                    mainImg.alt = slide.caption || ('Memory ' + (targetIndex + 1));
-
-                    // Reset and apply smooth Ken Burns preset
-                    KB_CLASSES.forEach(function (cls) {
-                        mainImg.classList.remove(cls);
-                    });
-                    void mainImg.offsetWidth;
-                    const kbClass = KB_CLASSES[targetIndex % KB_CLASSES.length];
-                    mainImg.classList.add(kbClass);
-                }
-
-                if (currentSlot !== nextSlot) {
-                    currentSlot.classList.remove('is-visible');
-                    currentSlot.classList.add('is-outgoing');
-                }
-                nextSlot.classList.add('is-visible');
-                self.activeSlot = nextSlotIdx;
-
-                if (slide.caption) {
-                    self._updateCaption(slide.caption);
-                }
-
-                if (self.isPlaying && self.stage === 'slideshow') {
-                    self._startLoop();
-                }
+                self._renderSlideAsset(targetIndex, slide, asset);
             });
         },
 
         nextSlide: function () {
             if (this.stage !== 'slideshow') return;
-            this.goToSlide(this.currentIndex + 1);
+            this.goToSlide(this.currentIndex + 1, { seekAudio: true });
         },
 
         prevSlide: function () {
             if (this.stage !== 'slideshow') return;
             if (this.currentIndex > 0) {
-                this.goToSlide(this.currentIndex - 1);
+                this.goToSlide(this.currentIndex - 1, { seekAudio: true });
             } else {
-                this.goToSlide(0);
+                this.goToSlide(0, { seekAudio: true });
             }
         },
 
@@ -1012,10 +1260,20 @@
             this._syncPlayPauseUi();
 
             if (this.isPlaying) {
+                if (this._shouldSyncToMusic() && this.audio && !this.audioUnavailable && this.audioPausedBySlideshow) {
+                    this.audioPausedBySlideshow = false;
+                    this._ensureAudioPlayingAndFade(this.isMuted ? 0 : this.volume, 260);
+                }
                 this.lastTickTime = performance.now();
                 this._startLoop();
                 this._showHud(true);
             } else {
+                if (this._shouldSyncToMusic() && this.audio && !this.audioUnavailable && !this.audio.paused) {
+                    this.audioPausedBySlideshow = true;
+                    this._stopAudioFade();
+                    this.audio.pause();
+                    this._syncLyrics();
+                }
                 this._stopLoop();
                 this._showHud(false);
             }
@@ -1027,18 +1285,25 @@
                 return;
             }
 
+            const self = this;
             if (this.isMuted) {
                 this.isMuted = false;
+                this.audio.muted = false;
                 if (this.volume <= 0.01) {
                     this.volume = this.config.defaultVolume;
                 }
                 this._ensureAudioPlayingAndFade(this.volume, 380);
             } else {
                 this.isMuted = true;
-                this._fadeAudioTo(0, 320);
+                this._fadeAudioTo(0, 320, function () {
+                    if (self.audio && self.isMuted) {
+                        self.audio.muted = true;
+                    }
+                });
             }
             this._syncVolumeUi();
             this._syncMusicUi();
+            this._syncLyrics();
         },
 
         setVolume: function (newVolume) {
@@ -1046,13 +1311,116 @@
             this.volume = clamped;
             if (clamped > 0.005) {
                 this.isMuted = false;
+                if (this.audio) this.audio.muted = false;
                 this._ensureAudioPlayingAndFade(clamped, 80);
             } else {
                 this.isMuted = true;
+                if (this.audio) this.audio.muted = true;
                 this._fadeAudioTo(0, 80);
             }
             this._syncVolumeUi();
             this._syncMusicUi();
+            this._syncLyrics();
+        },
+
+        toggleLyrics: function () {
+            if (!this.lyrics.length) return;
+            this.lyricsEnabled = !this.lyricsEnabled;
+            this._syncLyricsUi();
+            this._syncLyrics();
+        },
+
+        _startLyricsLoop: function () {
+            // Lyric sync runs inside _startLoop when playing and via audio timeupdate events
+            this._stopLyricsLoop();
+        },
+
+        _stopLyricsLoop: function () {
+            if (this.lyricsRafId) {
+                cancelAnimationFrame(this.lyricsRafId);
+                this.lyricsRafId = null;
+            }
+        },
+
+        _clearLyricsDisplay: function () {
+            if (this.root) {
+                this.root.classList.remove('has-active-lyric');
+            }
+            if (this.els.lyricCurrent) {
+                this.els.lyricCurrent.textContent = '';
+                this.els.lyricCurrent.classList.remove('is-entering');
+            }
+            this.activeLyricIndex = -2;
+        },
+
+        _syncLyrics: function () {
+            if (!this.root || !this.els.lyricCurrent) return;
+
+            const shouldShow =
+                this.stage === 'slideshow' &&
+                this.lyricsEnabled &&
+                this.lyrics.length > 0 &&
+                this.audio &&
+                !this.audioUnavailable &&
+                !this.audio.paused &&
+                !this.isMuted &&
+                this.volume > 0.005;
+
+            if (!shouldShow) {
+                if (this.activeLyricIndex !== -2) {
+                    this._clearLyricsDisplay();
+                }
+                return;
+            }
+
+            const offset = Number(this.config.lyricsOffsetSec) || 0;
+            const t = (this.audio.currentTime || 0) + offset;
+            let idx = -1;
+            for (let i = this.lyrics.length - 1; i >= 0; i--) {
+                if (this.lyrics[i].time <= t) {
+                    idx = i;
+                    break;
+                }
+            }
+
+            if (idx === this.activeLyricIndex) {
+                return;
+            }
+            this.activeLyricIndex = idx;
+
+            if (idx < 0 || !this.lyrics[idx].text) {
+                this.root.classList.remove('has-active-lyric');
+                this.els.lyricCurrent.textContent = '';
+                this.els.lyricCurrent.classList.remove('is-entering');
+                return;
+            }
+
+            const currentLine = this.lyrics[idx].text;
+            const el = this.els.lyricCurrent;
+            el.textContent = currentLine;
+            if (typeof el.animate === 'function') {
+                el.animate(
+                    [
+                        { opacity: 0.2, transform: 'translate3d(0, 4px, 0)' },
+                        { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+                    ],
+                    { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
+            }
+            this.root.classList.add('has-active-lyric');
+        },
+
+        _syncLyricsUi: function () {
+            const btn = this.els.lyricsToggleBtn;
+            if (!btn) return;
+            if (!this.lyrics.length) {
+                btn.style.display = 'none';
+                return;
+            }
+            btn.style.display = '';
+            btn.classList.toggle('cm-btn-icon--inactive', !this.lyricsEnabled);
+            btn.classList.toggle('cm-btn-icon--lyrics-on', this.lyricsEnabled);
+            btn.setAttribute('title', this.lyricsEnabled ? 'Lyrics On (Click or press L to hide)' : 'Lyrics Off (Click or press L to show)');
         },
 
         _ensureAudioPlayingAndFade: function (targetVol, fadeMs) {
@@ -1101,7 +1469,7 @@
             const ratio = Math.max(0, Math.min(0.9999, (clientX - rect.left) / rect.width));
             const targetIdx = Math.min(this.slides.length - 1, Math.floor(ratio * this.slides.length));
             if (targetIdx !== this.currentIndex) {
-                this.goToSlide(targetIdx);
+                this.goToSlide(targetIdx, { seekAudio: true });
             }
         },
 
@@ -1119,22 +1487,45 @@
                 }
 
                 if (!document.hidden) {
-                    const prev = self.lastTickTime || now;
-                    const dt = Math.min(Math.max(0, now - prev), 100);
-                    self.slideElapsed += dt;
+                    if (self._isAudioClockActive()) {
+                        const audioSec = self.audio.currentTime || 0;
+                        const perSlideSec = self._getSlideDurationMs() / 1000;
+                        const totalSyncSec = self.slides.length * perSlideSec;
 
-                    const activeSlotEl = self.els.slots[self.activeSlot];
-                    const isErrorSlide = activeSlotEl && activeSlotEl.classList.contains('is-error');
-                    const duration = isErrorSlide ? 2500 : self.config.slideDuration;
-                    const slideRatio = Math.min(1, self.slideElapsed / duration);
+                        if (audioSec >= totalSyncSec || self.audio.ended) {
+                            self.rafId = null;
+                            self.enterEnding();
+                            return;
+                        }
 
-                    self._syncProgressBar(slideRatio);
+                        const targetIdx = Math.min(self.slides.length - 1, Math.floor(audioSec / perSlideSec));
+                        if (targetIdx > self.currentIndex) {
+                            self.rafId = null;
+                            self.goToSlide(targetIdx, { seekAudio: false });
+                            return;
+                        }
 
-                    if (self.slideElapsed >= duration) {
-                        self.rafId = null;
-                        self.goToSlide(self.currentIndex + 1);
-                        return;
+                        const slideRatio = Math.min(1, Math.max(0, (audioSec - self.currentIndex * perSlideSec) / perSlideSec));
+                        self._syncProgressBar(slideRatio);
+                    } else {
+                        const prev = self.lastTickTime || now;
+                        const dt = Math.min(Math.max(0, now - prev), 100);
+                        self.slideElapsed += dt;
+
+                        const activeSlotEl = self.els.slots[self.activeSlot];
+                        const isErrorSlide = activeSlotEl && activeSlotEl.classList.contains('is-error');
+                        const duration = isErrorSlide ? 2500 : self._getSlideDurationMs();
+                        const slideRatio = Math.min(1, self.slideElapsed / duration);
+
+                        self._syncProgressBar(slideRatio);
+
+                        if (self.slideElapsed >= duration) {
+                            self.rafId = null;
+                            self.goToSlide(self.currentIndex + 1, { seekAudio: false });
+                            return;
+                        }
                     }
+                    self._syncLyrics();
                 }
 
                 self.lastTickTime = now;
@@ -1202,12 +1593,14 @@
         },
 
         _preloadAround: function (index) {
-            this._preloadIndex(index + 1);
-            this._preloadIndex(index + 2);
+            const lookAhead = (window.innerWidth <= 768) ? 2 : 3;
+            for (let step = 1; step <= lookAhead; step++) {
+                this._preloadIndex(index + step);
+            }
 
-            // Keep cache focused on nearby window to conserve memory
+            // Keep cache focused on nearby window to conserve mobile & desktop RAM
             const keepSrcs = new Set();
-            for (let i = Math.max(0, index - 1); i <= Math.min(this.slides.length - 1, index + 2); i++) {
+            for (let i = Math.max(0, index - 1); i <= Math.min(this.slides.length - 1, index + lookAhead); i++) {
                 keepSrcs.add(this.slides[i].src);
             }
             for (const key of this.imageCache.keys()) {

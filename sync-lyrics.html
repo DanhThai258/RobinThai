@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lyric Sync Studio — Cinematic Memories</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b0a09;
+            --panel: #151311;
+            --panel-hover: #1e1b18;
+            --border: rgba(245, 240, 232, 0.12);
+            --text: #F5F0E8;
+            --muted: #B7AFA3;
+            --accent: #C9A77C;
+            --accent-bg: rgba(201, 167, 124, 0.16);
+            --success: #34d399;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 20px 16px 80px;
+        }
+        .wrap {
+            max-width: 920px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .subtitle {
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+        }
+        .player-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+        }
+        button:hover {
+            background: rgba(201, 167, 124, 0.18);
+            border-color: var(--accent);
+        }
+        button:active { transform: scale(0.97); }
+        .btn-primary {
+            background: var(--accent-bg);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .btn-tap {
+            width: 100%;
+            padding: 16px 20px;
+            font-size: 15px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(201, 167, 124, 0.32), rgba(201, 167, 124, 0.12));
+            border: 1px solid var(--accent);
+            color: #fff;
+            letter-spacing: 0.03em;
+        }
+        .btn-tap:hover {
+            background: linear-gradient(135deg, rgba(201, 167, 124, 0.45), rgba(201, 167, 124, 0.2));
+        }
+        .time-display {
+            font-variant-numeric: tabular-nums;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent);
+            margin-left: auto;
+        }
+        .seek-bar {
+            width: 100%;
+            margin-top: 12px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+        .preview-box {
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: 12px;
+            background: #080808;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            text-align: center;
+            min-height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .preview-text {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: #F7F3EC;
+        }
+        .preview-text.empty {
+            color: var(--muted);
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 13px;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .label-sm {
+            font-size: 12px;
+            color: var(--muted);
+            margin-right: 4px;
+        }
+        .lines-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 460px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .line-row {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid transparent;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .line-row:hover {
+            background: var(--panel-hover);
+        }
+        .line-row.is-cursor {
+            border-color: var(--accent);
+            background: rgba(201, 167, 124, 0.1);
+        }
+        .line-row.is-playing {
+            box-shadow: inset 3px 0 0 var(--success);
+        }
+        .ts-btn {
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            padding: 5px 9px;
+            border-radius: 7px;
+            background: rgba(201, 167, 124, 0.12);
+            border-color: rgba(201, 167, 124, 0.35);
+            color: var(--accent);
+        }
+        .line-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid transparent;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 13.5px;
+            padding: 4px 2px;
+            outline: none;
+        }
+        .line-input:focus {
+            border-bottom-color: var(--accent);
+        }
+        .line-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-mini {
+            padding: 4px 8px;
+            font-size: 11.5px;
+            border-radius: 7px;
+        }
+        .export-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .status-msg {
+            font-size: 12.5px;
+            color: var(--success);
+        }
+        .lrc-paste {
+            width: 100%;
+            min-height: 110px;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            background: #0c0b0a;
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: monospace;
+            font-size: 12px;
+            resize: vertical;
+        }
+        @media (max-width: 640px) {
+            .line-row {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+            .line-actions {
+                justify-content: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <div>
+            <h1>Lyric Sync Studio</h1>
+            <p class="subtitle">Nghe nhạc và bấm <strong>Space</strong> (hoặc chạm nút) đúng lúc câu hát vang lên để khớp 100% với <code>assets/music/background.mp3</code>.</p>
+        </div>
+        <a href="index.html" style="color: var(--accent); font-size: 13px; text-decoration: none;">← Quay lại trang chính</a>
+    </header>
+
+    <div class="card">
+        <div class="player-row">
+            <button type="button" class="btn-primary" id="playPauseBtn">▶ Phát nhạc</button>
+            <button type="button" id="restartBtn">⏮ Từ đầu</button>
+            <button type="button" id="rewBtn">-3s</button>
+            <button type="button" id="fwdBtn">+3s</button>
+            <div class="btn-group">
+                <span class="label-sm">Tốc độ:</span>
+                <button type="button" class="btn-mini speed-btn" data-rate="0.75">0.75x</button>
+                <button type="button" class="btn-mini speed-btn btn-primary" data-rate="1">1.0x</button>
+                <button type="button" class="btn-mini speed-btn" data-rate="1.25">1.25x</button>
+            </div>
+            <span class="time-display" id="timeDisplay">00:00.00 / 00:00.00</span>
+        </div>
+
+        <input type="range" id="seekBar" class="seek-bar" min="0" max="100" step="0.05" value="0">
+
+        <div class="preview-box">
+            <span class="preview-text empty" id="previewText">(Chờ phát nhạc để xem trước phụ đề...)</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <button type="button" class="btn-tap" id="tapBtn">
+            NHẤN SPACE (HOẶC CHẠM VÀO ĐÂY) ĐỂ KHỚP CÂU ĐANG CHỌN →
+        </button>
+
+        <div class="toolbar">
+            <div class="btn-group">
+                <button type="button" id="prevCursorBtn">↑ Lùi câu (Backspace)</button>
+                <button type="button" id="nextCursorBtn">↓ Sang câu kế</button>
+                <label style="font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; cursor: pointer;">
+                    <input type="checkbox" id="compensateCheck" checked> Bù phản xạ (-0.15s)
+                </label>
+            </div>
+            <div class="btn-group">
+                <span class="label-sm">Dịch toàn bộ:</span>
+                <button type="button" class="btn-mini shift-all-btn" data-delta="-1">-1.0s</button>
+                <button type="button" class="btn-mini shift-all-btn" data-delta="-0.25">-0.25s</button>
+                <button type="button" class="btn-mini shift-all-btn" data-delta="0.25">+0.25s</button>
+                <button type="button" class="btn-mini shift-all-btn" data-delta="1">+1.0s</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="lines-list" id="linesList"></div>
+    </div>
+
+    <div class="card">
+        <div class="export-bar">
+            <div class="btn-group">
+                <input type="file" id="importFileInput" accept=".lrc,.txt,.js,.srt" style="display:none">
+                <button type="button" id="importFileBtn">📂 Import file lyric (.lrc / .txt / .js)</button>
+                <button type="button" class="btn-primary" id="downloadBtn">⬇ Tải file lyrics.js</button>
+                <button type="button" id="downloadLrcBtn">⬇ Tải file .lrc</button>
+                <button type="button" id="copyBtn">📋 Copy code lyrics.js</button>
+                <button type="button" id="togglePasteBtn">Dán / Sửa LRC thô</button>
+            </div>
+            <span class="status-msg" id="statusMsg"></span>
+        </div>
+        <div id="pasteWrap" style="display:none;">
+            <textarea class="lrc-paste" id="pasteArea" placeholder="Dán nội dung .lrc, .srt hoặc lời bài hát thô vào đây rồi bấm Nạp..."></textarea>
+            <div style="margin-top: 8px; display:flex; gap:8px;">
+                <button type="button" class="btn-primary btn-mini" id="applyPasteBtn">Nạp nội dung này</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<audio id="audioEl" src="assets/music/background.mp3" preload="auto"></audio>
+<script src="assets/music/lyrics.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    const audio = document.getElementById('audioEl');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const rewBtn = document.getElementById('rewBtn');
+    const fwdBtn = document.getElementById('fwdBtn');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const seekBar = document.getElementById('seekBar');
+    const previewText = document.getElementById('previewText');
+    const tapBtn = document.getElementById('tapBtn');
+    const prevCursorBtn = document.getElementById('prevCursorBtn');
+    const nextCursorBtn = document.getElementById('nextCursorBtn');
+    const compensateCheck = document.getElementById('compensateCheck');
+    const linesList = document.getElementById('linesList');
+    const importFileInput = document.getElementById('importFileInput');
+    const importFileBtn = document.getElementById('importFileBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const downloadLrcBtn = document.getElementById('downloadLrcBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const togglePasteBtn = document.getElementById('togglePasteBtn');
+    const pasteWrap = document.getElementById('pasteWrap');
+    const pasteArea = document.getElementById('pasteArea');
+    const applyPasteBtn = document.getElementById('applyPasteBtn');
+    const statusMsg = document.getElementById('statusMsg');
+
+    let items = [];
+    let metaLines = [];
+    let cursorIdx = 0;
+    let isSeeking = false;
+
+    function formatTime(sec) {
+        const totalCs = Math.round(Math.max(0, Number(sec) || 0) * 100);
+        const mins = Math.floor(totalCs / 6000);
+        const secs = Math.floor((totalCs % 6000) / 100);
+        const cs = totalCs % 100;
+        return (mins < 10 ? '0' + mins : String(mins)) + ':' +
+               (secs < 10 ? '0' + secs : String(secs)) + '.' +
+               (cs < 10 ? '0' + cs : String(cs));
+    }
+
+    function parseRawLrc(raw) {
+        let text = (raw || '').replace(/^\uFEFF/, '');
+        const jsMatch = text.match(/window\.CINEMATIC_LYRICS\s*=\s*`([\s\S]*?)`/);
+        if (jsMatch) {
+            text = jsMatch[1].replace(/\\`/g, '`').replace(/\\\$\{/g, '${').replace(/\\\\/g, '\\');
+        }
+
+        // Support SRT subtitle format (00:00:16,500 --> 00:00:20,200)
+        if (/\d{2}:\d{2}:\d{2}[,.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,.]\d{3}/.test(text)) {
+            const blocks = text.trim().split(/\r?\n\s*\r?\n/);
+            const srtParsed = [];
+            for (let i = 0; i < blocks.length; i++) {
+                const blockLines = blocks[i].split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                const timeLineIdx = blockLines.findIndex((l) => /-->/.test(l));
+                if (timeLineIdx === -1) continue;
+                const tm = blockLines[timeLineIdx].match(/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/);
+                if (!tm) continue;
+                const timeSec = Number(tm[1]) * 3600 + Number(tm[2]) * 60 + Number(tm[3]) + Number(tm[4]) / 1000;
+                const body = blockLines.slice(timeLineIdx + 1).join(' ').replace(/<[^>]+>/g, '').trim();
+                if (body) srtParsed.push({ time: timeSec, text: body });
+            }
+            if (srtParsed.length) {
+                metaLines = ['[ti:Rồi Một Ngày]', '[ar:Dewie]'];
+                return srtParsed;
+            }
+        }
+
+        const lines = text.split(/\r?\n/);
+        const parsed = [];
+        const headers = [];
+        let fileOffsetSec = 0;
+        let hasAnyTimestamp = false;
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+            const offsetMatch = line.match(/^\[offset:([+-]?\d+)\]$/i);
+            if (offsetMatch) {
+                fileOffsetSec = (Number(offsetMatch[1]) || 0) / 1000;
+                continue;
+            }
+            if (/^\[(id|ti|ar|al|by|length):/i.test(line)) {
+                headers.push(line);
+                continue;
+            }
+            const tagRegex = /\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+            const times = [];
+            let match;
+            let lastIdx = 0;
+            while ((match = tagRegex.exec(line)) !== null) {
+                const mins = Number(match[1]) || 0;
+                const secs = Number(match[2]) || 0;
+                const frac = match[3] ? Number(match[3]) / Math.pow(10, match[3].length) : 0;
+                times.push(mins * 60 + secs + frac);
+                lastIdx = tagRegex.lastIndex;
+            }
+            if (times.length > 0) {
+                hasAnyTimestamp = true;
+                const lyricText = line.slice(lastIdx).trim();
+                for (let j = 0; j < times.length; j++) {
+                    parsed.push({ time: Math.max(0, times[j] + fileOffsetSec), text: lyricText });
+                }
+            }
+        }
+
+        // Plain text lyrics fallback (no timestamps yet -> ready for tap-to-sync)
+        if (!hasAnyTimestamp) {
+            const plain = lines
+                .map((l) => l.trim())
+                .filter((l) => l && !/^\[/.test(l))
+                .map((l) => ({ time: 0, text: l }));
+            metaLines = headers.length ? headers : ['[ti:Rồi Một Ngày]', '[ar:Dewie]'];
+            return plain;
+        }
+
+        parsed.sort((a, b) => a.time - b.time);
+        metaLines = headers.length ? headers : ['[ti:Rồi Một Ngày]', '[ar:Dewie]'];
+        return parsed;
+    }
+
+    function setStatus(msg) {
+        statusMsg.textContent = msg;
+        clearTimeout(setStatus._t);
+        setStatus._t = setTimeout(() => { statusMsg.textContent = ''; }, 4000);
+    }
+
+    function renderList() {
+        linesList.innerHTML = '';
+        items.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = 'line-row' + (idx === cursorIdx ? ' is-cursor' : '');
+            row.dataset.index = String(idx);
+
+            const tsBtn = document.createElement('button');
+            tsBtn.type = 'button';
+            tsBtn.className = 'ts-btn';
+            tsBtn.textContent = '[' + formatTime(item.time) + ']';
+            tsBtn.title = 'Click để nghe thử từ mốc này';
+            tsBtn.addEventListener('click', () => {
+                cursorIdx = idx;
+                audio.currentTime = Math.max(0, item.time - 0.5);
+                if (audio.paused) audio.play().catch(() => {});
+                updateRowClasses();
+            });
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'line-input';
+            input.value = item.text;
+            input.placeholder = '(Xóa chữ / nghỉ nhạc)';
+            input.addEventListener('focus', () => {
+                cursorIdx = idx;
+                updateRowClasses();
+            });
+            input.addEventListener('input', (e) => {
+                item.text = e.target.value;
+            });
+
+            const actions = document.createElement('div');
+            actions.className = 'line-actions';
+
+            const minusBtn = document.createElement('button');
+            minusBtn.type = 'button';
+            minusBtn.className = 'btn-mini';
+            minusBtn.textContent = '-0.2s';
+            minusBtn.addEventListener('click', () => {
+                item.time = Math.max(0, item.time - 0.2);
+                tsBtn.textContent = '[' + formatTime(item.time) + ']';
+            });
+
+            const plusBtn = document.createElement('button');
+            plusBtn.type = 'button';
+            plusBtn.className = 'btn-mini';
+            plusBtn.textContent = '+0.2s';
+            plusBtn.addEventListener('click', () => {
+                item.time = Math.max(0, item.time + 0.2);
+                tsBtn.textContent = '[' + formatTime(item.time) + ']';
+            });
+
+            const setNowBtn = document.createElement('button');
+            setNowBtn.type = 'button';
+            setNowBtn.className = 'btn-mini btn-primary';
+            setNowBtn.textContent = 'Gán mốc';
+            setNowBtn.title = 'Gán thời gian đang phát cho câu này';
+            setNowBtn.addEventListener('click', () => {
+                item.time = Math.max(0, audio.currentTime);
+                tsBtn.textContent = '[' + formatTime(item.time) + ']';
+                cursorIdx = Math.min(items.length - 1, idx + 1);
+                updateRowClasses();
+            });
+
+            actions.append(minusBtn, plusBtn, setNowBtn);
+            row.append(tsBtn, input, actions);
+            linesList.appendChild(row);
+        });
+        updateRowClasses();
+    }
+
+    function updateRowClasses() {
+        const t = audio.currentTime || 0;
+        let activeIdx = -1;
+        for (let i = items.length - 1; i >= 0; i--) {
+            if (items[i].time <= t) {
+                activeIdx = i;
+                break;
+            }
+        }
+
+        const rows = linesList.children;
+        for (let i = 0; i < rows.length; i++) {
+            rows[i].classList.toggle('is-cursor', i === cursorIdx);
+            rows[i].classList.toggle('is-playing', i === activeIdx);
+        }
+
+        if (activeIdx >= 0 && items[activeIdx].text) {
+            previewText.textContent = items[activeIdx].text;
+            previewText.classList.remove('empty');
+        } else {
+            previewText.textContent = '(Đoạn nhạc dạo / nghỉ lời)';
+            previewText.classList.add('empty');
+        }
+    }
+
+    function tapSyncCurrentLine() {
+        if (!items.length) return;
+        const comp = compensateCheck.checked ? 0.15 : 0;
+        const t = Math.max(0, (audio.currentTime || 0) - comp);
+        items[cursorIdx].time = t;
+        const row = linesList.children[cursorIdx];
+        if (row) {
+            const tsBtn = row.querySelector('.ts-btn');
+            if (tsBtn) tsBtn.textContent = '[' + formatTime(t) + ']';
+        }
+        if (cursorIdx < items.length - 1) {
+            cursorIdx++;
+        }
+        updateRowClasses();
+        const nextRow = linesList.children[cursorIdx];
+        if (nextRow) nextRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    function buildLyricsJsContent() {
+        const sorted = items.slice().sort((a, b) => a.time - b.time);
+        const lrcLines = metaLines.concat(sorted.map((it) => '[' + formatTime(it.time) + ']' + it.text));
+        const escaped = lrcLines.join('\n').replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+        return '/**\n' +
+            ' * Song Lyrics (LRC Format) for Cinematic Memories\n' +
+            ' * Exported from Lyric Sync Studio\n' +
+            ' */\n' +
+            'window.CINEMATIC_LYRICS = `\n' +
+            escaped + '\n' +
+            '`;\n';
+    }
+
+    // Audio events & loop
+    audio.addEventListener('loadedmetadata', () => {
+        seekBar.max = String(audio.duration || 100);
+        timeDisplay.textContent = formatTime(0) + ' / ' + formatTime(audio.duration || 0);
+    });
+
+    audio.addEventListener('play', () => { playPauseBtn.textContent = '⏸ Tạm dừng'; });
+    audio.addEventListener('pause', () => { playPauseBtn.textContent = '▶ Phát nhạc'; });
+
+    function tick() {
+        const cur = audio.currentTime || 0;
+        const dur = audio.duration || 0;
+        if (!isSeeking && dur > 0) {
+            seekBar.value = String(cur);
+        }
+        timeDisplay.textContent = formatTime(cur) + ' / ' + formatTime(dur);
+        updateRowClasses();
+        requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    playPauseBtn.addEventListener('click', () => {
+        if (audio.paused) audio.play().catch(() => {});
+        else audio.pause();
+    });
+    restartBtn.addEventListener('click', () => {
+        audio.currentTime = 0;
+        cursorIdx = 0;
+        audio.play().catch(() => {});
+        updateRowClasses();
+    });
+    rewBtn.addEventListener('click', () => { audio.currentTime = Math.max(0, audio.currentTime - 3); });
+    fwdBtn.addEventListener('click', () => { audio.currentTime = Math.min(audio.duration || 999, audio.currentTime + 3); });
+
+    document.querySelectorAll('.speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            audio.playbackRate = Number(btn.dataset.rate) || 1;
+            document.querySelectorAll('.speed-btn').forEach((b) => b.classList.remove('btn-primary'));
+            btn.classList.add('btn-primary');
+        });
+    });
+
+    seekBar.addEventListener('input', () => { isSeeking = true; });
+    seekBar.addEventListener('change', () => {
+        audio.currentTime = Number(seekBar.value) || 0;
+        isSeeking = false;
+        updateRowClasses();
+    });
+
+    tapBtn.addEventListener('click', tapSyncCurrentLine);
+    prevCursorBtn.addEventListener('click', () => {
+        cursorIdx = Math.max(0, cursorIdx - 1);
+        updateRowClasses();
+    });
+    nextCursorBtn.addEventListener('click', () => {
+        cursorIdx = Math.min(items.length - 1, cursorIdx + 1);
+        updateRowClasses();
+    });
+
+    document.querySelectorAll('.shift-all-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const delta = Number(btn.dataset.delta) || 0;
+            items.forEach((it) => { it.time = Math.max(0, it.time + delta); });
+            renderList();
+            setStatus('Đã dịch toàn bộ lyric ' + (delta > 0 ? '+' : '') + delta + 's');
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.code === 'Space') {
+            e.preventDefault();
+            tapSyncCurrentLine();
+        } else if (e.key === 'Backspace') {
+            e.preventDefault();
+            cursorIdx = Math.max(0, cursorIdx - 1);
+            updateRowClasses();
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            audio.currentTime = Math.max(0, audio.currentTime - 2);
+        } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            audio.currentTime = Math.min(audio.duration || 999, audio.currentTime + 2);
+        }
+    });
+
+    function loadImportedText(raw, sourceLabel) {
+        const parsed = parseRawLrc(raw);
+        if (!parsed.length) {
+            setStatus('Không đọc được dòng lyric nào từ ' + sourceLabel);
+            return;
+        }
+        items = parsed;
+        cursorIdx = 0;
+        renderList();
+        pasteWrap.style.display = 'none';
+        const untimed = parsed.every((it) => it.time === 0);
+        setStatus('Đã import ' + parsed.length + ' dòng từ ' + sourceLabel + (untimed ? ' (chưa có mốc giờ — hãy nhấn Space để khớp nhạc!)' : '!'));
+    }
+
+    importFileBtn.addEventListener('click', () => {
+        importFileInput.value = '';
+        importFileInput.click();
+    });
+
+    importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => loadImportedText(String(reader.result || ''), file.name);
+        reader.readAsText(file, 'UTF-8');
+    });
+
+    // Support drag & drop .lrc / .txt / .js / .srt directly onto the window
+    document.addEventListener('dragover', (e) => { e.preventDefault(); });
+    document.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => loadImportedText(String(reader.result || ''), file.name);
+        reader.readAsText(file, 'UTF-8');
+    });
+
+    downloadBtn.addEventListener('click', () => {
+        const content = buildLyricsJsContent();
+        const blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'lyrics.js';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setStatus('Đã tải lyrics.js! Hãy chép đè vào thư mục assets/music/');
+    });
+
+    downloadLrcBtn.addEventListener('click', () => {
+        const sorted = items.slice().sort((a, b) => a.time - b.time);
+        const content = metaLines.concat(sorted.map((it) => '[' + formatTime(it.time) + ']' + it.text)).join('\n') + '\n';
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'lyrics.lrc';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setStatus('Đã tải file lyrics.lrc!');
+    });
+
+    copyBtn.addEventListener('click', () => {
+        const content = buildLyricsJsContent();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(content).then(() => {
+                setStatus('Đã copy nội dung lyrics.js vào clipboard!');
+            }).catch(() => {
+                pasteWrap.style.display = 'block';
+                pasteArea.value = content;
+                pasteArea.select();
+                setStatus('Hãy bấm Ctrl+C trong ô bên dưới!');
+            });
+        } else {
+            pasteWrap.style.display = 'block';
+            pasteArea.value = content;
+            pasteArea.select();
+        }
+    });
+
+    togglePasteBtn.addEventListener('click', () => {
+        pasteWrap.style.display = pasteWrap.style.display === 'none' ? 'block' : 'none';
+    });
+
+    applyPasteBtn.addEventListener('click', () => {
+        loadImportedText(pasteArea.value, 'khung dán');
+    });
+
+    items = parseRawLrc(window.CINEMATIC_LYRICS || '');
+    renderList();
+})();
+</script>
+</body>
+</html>

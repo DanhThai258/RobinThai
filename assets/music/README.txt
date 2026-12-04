@@ -1,6 +1,7 @@
-Place your background music file in this folder and name it:
-background.mp3
+Background music file:
+assets/music/background.mp3
 
-Full path: assets/music/background.mp3
+Song lyrics (LRC format with [mm:ss.xx] timestamps):
+assets/music/lyrics.js
 
-If you prefer a different filename or format (such as .ogg or .m4a), update `musicSrc` in `js/cinematic.js` (or define `window.CINEMATIC_CONFIG = { musicSrc: 'assets/music/your-track.mp3' };` before loading `js/cinematic.js`).
+To adjust lyric sync timing, either edit timestamps in assets/music/lyrics.js or set `lyricsOffsetSec` in `js/cinematic.js` (or `window.CINEMATIC_CONFIG = { lyricsOffsetSec: 0.5 }`).

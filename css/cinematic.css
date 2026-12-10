@@ -741,6 +741,24 @@
                 transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.cm-lyrics-layer::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -28px;
+    bottom: -44px;
+    background: linear-gradient(
+        180deg,
+        transparent 0%,
+        rgba(6, 5, 5, 0.42) 38%,
+        rgba(6, 5, 5, 0.62) 72%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: -1;
+}
+
 .cm-root:not(.cm-hud-visible) .cm-lyrics-layer {
     bottom: clamp(46px, 9.5vh, 88px);
 }
@@ -754,23 +772,25 @@
     max-width: min(88vw, 760px);
     text-align: center;
     font-family: var(--cm-sans);
-    font-weight: 500;
-    font-size: clamp(0.74rem, 1.35vw, 0.96rem);
+    font-weight: 600;
+    font-size: clamp(0.8rem, 1.45vw, 1.02rem);
     line-height: 1.5;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgba(247, 243, 236, 0.44);
+    color: rgba(255, 252, 246, 0.78);
     text-shadow:
-        0 1px 4px rgba(0, 0, 0, 0.98),
-        0 2px 12px rgba(0, 0, 0, 0.92),
-        0 0 22px rgba(0, 0, 0, 0.85);
+        0 1px 2px rgba(0, 0, 0, 0.98),
+        0 0 8px rgba(0, 0, 0, 0.95),
+        0 2px 16px rgba(0, 0, 0, 0.92);
     margin: 0;
 }
 
 .cm-lyric-word {
     position: relative;
     display: inline-block;
-    color: rgba(247, 243, 236, 0.44);
+    color: rgba(255, 252, 246, 0.78);
+    -webkit-text-stroke: 3px rgba(8, 7, 6, 0.78);
+    paint-order: stroke fill;
     white-space: nowrap;
 }
 
@@ -779,11 +799,12 @@
     position: absolute;
     left: 0;
     top: 0;
-    color: #F4CE92;
+    color: #FFD382;
+    -webkit-text-stroke: 0;
     white-space: nowrap;
     text-shadow:
-        0 1px 4px rgba(0, 0, 0, 0.92),
-        0 0 12px rgba(244, 206, 146, 0.32);
+        0 1px 3px rgba(0, 0, 0, 0.9),
+        0 0 14px rgba(255, 211, 130, 0.38);
     -webkit-clip-path: inset(-30% 100% -30% -8px);
     clip-path: inset(-30% 100% -30% -8px);
     pointer-events: none;
@@ -1425,8 +1446,8 @@
     }
 
     .cm-lyric-current {
-        font-size: clamp(0.68rem, 2.8vw, 0.82rem);
-        letter-spacing: 0.06em;
+        font-size: clamp(0.75rem, 3.1vw, 0.9rem);
+        letter-spacing: 0.045em;
     }
 
     .cm-ending-btn {

@@ -798,22 +798,24 @@
                 audio.muted = false;
 
                 audio.addEventListener('loadedmetadata', function () {
+                    if (!self.isOpen || self.isClosing || audio !== self.audio) return;
                     self._recomputeSyncDuration();
                 });
 
                 audio.addEventListener('timeupdate', function () {
-                    if (self.isOpen && !self.isClosing && self.stage === 'slideshow') {
+                    if (self.isOpen && !self.isClosing && audio === self.audio && self.stage === 'slideshow') {
                         self._syncLyrics();
                     }
                 });
 
                 audio.addEventListener('ended', function () {
-                    if (self.isOpen && !self.isClosing && self.stage === 'slideshow' && self._shouldSyncToMusic()) {
+                    if (self.isOpen && !self.isClosing && audio === self.audio && self.stage === 'slideshow' && self._shouldSyncToMusic()) {
                         self.enterEnding();
                     }
                 });
 
                 audio.addEventListener('error', function () {
+                    if (!self.isOpen || self.isClosing || audio !== self.audio) return;
                     self.audioUnavailable = true;
                     self.audioStarted = false;
                     self.syncedSlideDurationMs = 0;

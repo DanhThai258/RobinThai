@@ -4,6 +4,22 @@
     <meta charset="UTF-8">
     <title>Robin Thai | Personal Space</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="Robin Thai (Nguyễn Danh Thái) — Software Engineering student & aspiring Game Developer. Explore my featured projects, skills, and Cinematic Memories.">
+    <meta name="theme-color" content="#0c0a06">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" href="avatar.jpg">
+
+    <!-- Open Graph / Social Share Preview -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Robin Thai | Personal Space">
+    <meta property="og:description" content="Software Engineering · Aspiring Game Developer. Passionate about technology, photography and music.">
+    <meta property="og:image" content="avatar.jpg">
+    <meta property="og:image:alt" content="Robin Thai - Personal Portfolio">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Robin Thai | Personal Space">
+    <meta name="twitter:description" content="Software Engineering · Aspiring Game Developer. Passionate about technology, photography and music.">
+    <meta name="twitter:image" content="avatar.jpg">
+
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -788,13 +804,119 @@
             padding: 3px 9px; border-radius: 10px; font-size: 11px; font-weight: 600;
             background: rgba(251,146,60,0.1); border: 1px solid rgba(251,146,60,0.2); color: var(--accent2);
         }
-        .project-links { display: flex; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+        .project-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
         .project-link {
             font-size: 12px; font-weight: 600; color: var(--text-sub);
-            text-decoration: none; display: flex; align-items: center; gap: 5px;
-            transition: color 0.2s;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+            transition: color 0.2s, transform 0.2s;
         }
         .project-link:hover { color: var(--accent); }
+        .project-link--live { color: var(--primary); }
+        .project-link--live:hover { color: #fff; transform: translateY(-1px); }
+        .project-preview-btn {
+            margin-left: auto;
+            background: rgba(245,158,11,0.1);
+            border: 1px solid rgba(245,158,11,0.28);
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-family: inherit;
+            transition: background 0.2s, border-color 0.2s, transform 0.2s;
+        }
+        .project-preview-btn:hover {
+            background: rgba(245,158,11,0.22);
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+
+        /* ─── PROJECT PREVIEW MODAL ─── */
+        .project-modal-overlay {
+            position: fixed; inset: 0; z-index: 1550;
+            background: rgba(6, 5, 3, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            display: none; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .project-modal-overlay.open { display: flex; animation: fadeIn 0.25s ease; }
+        .project-modal-box {
+            width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto;
+            background: linear-gradient(160deg, rgba(28, 21, 10, 0.98), rgba(14, 11, 7, 0.99));
+            border: 1px solid rgba(255, 210, 80, 0.24);
+            border-radius: 22px; padding: 26px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+            position: relative;
+        }
+        .project-modal-header {
+            display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; padding-right: 34px;
+        }
+        .project-modal-icon {
+            width: 50px; height: 50px; border-radius: 14px;
+            background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.26);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; flex-shrink: 0;
+        }
+        .project-modal-kicker {
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 1px; color: var(--accent); margin-bottom: 3px;
+        }
+        .project-modal-title { font-size: 21px; font-weight: 800; color: #fff; }
+        .project-modal-close {
+            position: absolute; top: 18px; right: 18px;
+            width: 34px; height: 34px; border-radius: 50%;
+            border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+            color: var(--text-sub); font-size: 16px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s, color 0.2s, border-color 0.2s;
+        }
+        .project-modal-close:hover {
+            background: rgba(245,158,11,0.18); color: #fff; border-color: var(--accent);
+        }
+        .project-modal-desc {
+            font-size: 14px; color: var(--text-sub); line-height: 1.7; margin-bottom: 16px;
+        }
+        .project-modal-highlights {
+            list-style: none; display: flex; flex-direction: column; gap: 8px;
+            margin-bottom: 18px; padding: 14px 16px; border-radius: 14px;
+            background: rgba(255, 220, 100, 0.04); border: 1px solid rgba(255, 210, 80, 0.12);
+        }
+        .project-modal-highlights li {
+            font-size: 13px; color: var(--text); line-height: 1.55;
+            display: flex; align-items: flex-start; gap: 9px;
+        }
+        .project-modal-highlights li i { color: var(--accent); margin-top: 4px; font-size: 11px; flex-shrink: 0; }
+        .project-modal-frame-wrap {
+            margin-bottom: 18px; border-radius: 14px; overflow: hidden;
+            border: 1px solid var(--border); background: #090806;
+        }
+        .project-modal-frame {
+            width: 100%; height: 290px; border: 0; display: block; background: #0c0a06;
+        }
+        .project-modal-actions {
+            display: flex; flex-wrap: wrap; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border);
+        }
+        .project-modal-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
+            text-decoration: none; cursor: pointer; font-family: inherit;
+            transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+        .project-modal-btn--primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff; border: none; box-shadow: 0 4px 18px rgba(245,158,11,0.3);
+        }
+        .project-modal-btn--primary:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(245,158,11,0.45); }
+        .project-modal-btn--secondary {
+            background: rgba(255,255,255,0.06); color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .project-modal-btn--secondary:hover { background: rgba(245,158,11,0.14); border-color: var(--accent); }
 
         /* ─── HOBBIES: ANIMATED & FLOATING CARDS ─── */
         #hobbies .hobbies-grid {
@@ -1389,7 +1511,79 @@
             justify-content: center; color: var(--accent); font-size: 14px; flex-shrink: 0;
         }
         .contact-method-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.8px; text-transform: uppercase; }
-        .contact-method-val { font-size: 13.5px; font-weight: 600; color: #fff; }
+        .contact-method-val { font-size: 13.5px; font-weight: 600; color: #fff; word-break: break-word; }
+        .contact-method-link {
+            text-decoration: none; color: inherit; cursor: pointer;
+            transition: background 0.2s ease; border-radius: 10px;
+        }
+        .contact-method-link:hover .contact-method-val { color: var(--primary); }
+        .btn-copy-email {
+            margin-left: auto;
+            flex-shrink: 0;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(245,158,11,0.1);
+            border: 1px solid rgba(245,158,11,0.28);
+            color: var(--primary);
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+        }
+        .btn-copy-email:hover {
+            background: rgba(245,158,11,0.22);
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .btn-copy-email.is-copied {
+            background: rgba(34,197,94,0.16);
+            border-color: rgba(34,197,94,0.5);
+            color: #86efac;
+        }
+        .form-feedback {
+            margin-top: 12px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 12.5px;
+            line-height: 1.55;
+            background: rgba(245,158,11,0.1);
+            border: 1px solid rgba(245,158,11,0.28);
+            color: var(--text);
+        }
+        .form-feedback-actions {
+            display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+        }
+        .btn-mailto-fallback, .form-reset-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 14px; border-radius: 999px;
+            background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+            color: var(--primary); font-family: inherit; font-size: 12px; font-weight: 600;
+            text-decoration: none; cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .btn-mailto-fallback:hover, .form-reset-btn:hover {
+            background: rgba(245,158,11,0.2); border-color: var(--accent); color: #fff;
+        }
+        .form-submit:disabled {
+            opacity: 0.7; cursor: wait; transform: none;
+        }
+        .site-toast {
+            position: fixed; left: 50%; bottom: 26px; z-index: 2500;
+            transform: translate(-50%, 16px);
+            padding: 10px 18px; border-radius: 999px;
+            background: rgba(20, 16, 9, 0.95);
+            border: 1px solid rgba(245,158,11,0.45);
+            color: var(--primary); font-size: 12.5px; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 8px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease;
+        }
+        .site-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
         .contact-form { padding: 24px; }
         .form-group { margin-bottom: 14px; }
@@ -2168,7 +2362,7 @@
 
             <div class="projects-grid">
                 <!-- SENTINELS -->
-                <div class="project-card glass-card">
+                <div class="project-card glass-card" data-project="sentinels" onclick="openProjectModal('sentinels')">
                     <div class="project-icon">🎮</div>
                     <div class="project-title">SENTINELS</div>
                     <div class="project-desc">
@@ -2183,14 +2377,17 @@
                         <span class="project-tag">MongoDB</span>
                     </div>
                     <div class="project-links">
-                        <a href="https://github.com/DucAnhBoDoi/Sentinels" target="_blank" rel="noopener noreferrer" class="project-link">
+                        <a href="https://github.com/DucAnhBoDoi/Sentinels" target="_blank" rel="noopener noreferrer" class="project-link" onclick="event.stopPropagation()">
                             <i class="fab fa-github"></i> GitHub
                         </a>
+                        <button type="button" class="project-preview-btn" onclick="event.stopPropagation(); openProjectModal('sentinels')">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
                     </div>
                 </div>
 
                 <!-- ENVI APP -->
-                <div class="project-card glass-card">
+                <div class="project-card glass-card" data-project="envi" onclick="openProjectModal('envi')">
                     <div class="project-icon">🌱</div>
                     <div class="project-title">Envi App</div>
                     <div class="project-desc">
@@ -2208,11 +2405,14 @@
                         <span class="project-link">
                             <i class="fas fa-mobile-alt"></i> Mobile App
                         </span>
+                        <button type="button" class="project-preview-btn" onclick="event.stopPropagation(); openProjectModal('envi')">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
                     </div>
                 </div>
 
                 <!-- GOALVERSE -->
-                <div class="project-card glass-card">
+                <div class="project-card glass-card" data-project="goalverse" onclick="openProjectModal('goalverse')">
                     <div class="project-icon">⚽</div>
                     <div class="project-title">GoalVerse</div>
                     <div class="project-desc">
@@ -2227,14 +2427,20 @@
                         <span class="project-tag">API</span>
                     </div>
                     <div class="project-links">
-                        <a href="https://github.com/DanhThai258/GOALVERSE" target="_blank" rel="noopener noreferrer" class="project-link">
+                        <a href="https://goalverse-football.netlify.app/" target="_blank" rel="noopener noreferrer" class="project-link project-link--live" onclick="event.stopPropagation()">
+                            <i class="fas fa-external-link-alt"></i> Live Demo
+                        </a>
+                        <a href="https://github.com/DanhThai258/GOALVERSE" target="_blank" rel="noopener noreferrer" class="project-link" onclick="event.stopPropagation()">
                             <i class="fab fa-github"></i> GitHub
                         </a>
+                        <button type="button" class="project-preview-btn" onclick="event.stopPropagation(); openProjectModal('goalverse')">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
                     </div>
                 </div>
 
                 <!-- PERSONAL WEBSITE -->
-                <div class="project-card glass-card">
+                <div class="project-card glass-card" data-project="portfolio" onclick="openProjectModal('portfolio')">
                     <div class="project-icon">💻</div>
                     <div class="project-title">Personal Website</div>
                     <div class="project-desc">
@@ -2248,14 +2454,17 @@
                         <span class="project-tag">Responsive</span>
                     </div>
                     <div class="project-links">
-                        <a href="https://github.com/DanhThai258/RobinThai" target="_blank" rel="noopener noreferrer" class="project-link">
+                        <a href="https://github.com/DanhThai258/RobinThai" target="_blank" rel="noopener noreferrer" class="project-link" onclick="event.stopPropagation()">
                             <i class="fab fa-github"></i> GitHub
                         </a>
+                        <button type="button" class="project-preview-btn" onclick="event.stopPropagation(); openProjectModal('portfolio')">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
                     </div>
                 </div>
 
                 <!-- HISTORY LEARNING WEBSITE -->
-                <div class="project-card glass-card">
+                <div class="project-card glass-card" data-project="history" onclick="openProjectModal('history')">
                     <div class="project-icon">🏛️</div>
                     <div class="project-title">History Learning Website</div>
                     <div class="project-desc">
@@ -2272,11 +2481,14 @@
                         <span class="project-link">
                             <i class="fas fa-graduation-cap"></i> Interactive Web
                         </span>
+                        <button type="button" class="project-preview-btn" onclick="event.stopPropagation(); openProjectModal('history')">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
                     </div>
                 </div>
 
                 <!-- SAFE VN -->
-                <div class="project-card glass-card">
+                <div class="project-card glass-card" data-project="safevn" onclick="openProjectModal('safevn')">
                     <div class="project-icon">🛡️</div>
                     <div class="project-title">Safe VN</div>
                     <div class="project-desc">
@@ -2293,6 +2505,9 @@
                         <span class="project-link">
                             <i class="fas fa-shield-alt"></i> Safety Platform
                         </span>
+                        <button type="button" class="project-preview-btn" onclick="event.stopPropagation(); openProjectModal('safevn')">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2353,7 +2568,7 @@
                         <img src="moment/moment2.JPG" alt="Moment 2" loading="lazy">
                     </div>
                     <div class="album-stack-layer layer-1">
-                        <img src="moment/moment1.JPG" alt="Moment 1">
+                        <img src="moment/moment1.jpg" alt="Moment 1">
                     </div>
                     <div class="album-count-badge">
                         <i class="fas fa-camera"></i> 32 Photos
@@ -2402,27 +2617,27 @@
 
             <!-- Grid 32 photos -->
             <div class="album-photos-grid">
-                <div class="album-photo-card" onclick="openLightbox(0)"><img src="moment/moment1.JPG" loading="lazy" alt="Moment 1"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(0)"><img src="moment/moment1.jpg" loading="lazy" alt="Moment 1"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(1)"><img src="moment/moment2.JPG" loading="lazy" alt="Moment 2"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(2)"><img src="moment/moment3.JPG" loading="lazy" alt="Moment 3"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(3)"><img src="moment/moment4.JPG" loading="lazy" alt="Moment 4"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(4)"><img src="moment/moment5.JPG" loading="lazy" alt="Moment 5"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(3)"><img src="moment/moment4.jpg" loading="lazy" alt="Moment 4"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(4)"><img src="moment/moment5.jpg" loading="lazy" alt="Moment 5"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(5)"><img src="moment/moment6.JPG" loading="lazy" alt="Moment 6"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(6)"><img src="moment/moment7.JPG" loading="lazy" alt="Moment 7"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(7)"><img src="moment/moment8.jpg" loading="lazy" alt="Moment 8"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(8)"><img src="moment/moment9.JPG" loading="lazy" alt="Moment 9"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(9)"><img src="moment/moment10.JPG" loading="lazy" alt="Moment 10"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(6)"><img src="moment/moment7.jpg" loading="lazy" alt="Moment 7"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(7)"><img src="moment/moment8.JPG" loading="lazy" alt="Moment 8"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(8)"><img src="moment/moment9.jpg" loading="lazy" alt="Moment 9"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(9)"><img src="moment/moment10.jpg" loading="lazy" alt="Moment 10"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(10)"><img src="moment/moment11.jpg" loading="lazy" alt="Moment 11"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(11)"><img src="moment/moment12.jpg" loading="lazy" alt="Moment 12"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(12)"><img src="moment/moment13.JPG" loading="lazy" alt="Moment 13"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(12)"><img src="moment/moment13.jpg" loading="lazy" alt="Moment 13"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(13)"><img src="moment/moment14.jpg" loading="lazy" alt="Moment 14"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(14)"><img src="moment/moment15.JPG" loading="lazy" alt="Moment 15"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(15)"><img src="moment/moment16.jpg" loading="lazy" alt="Moment 16"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(16)"><img src="moment/moment17.jpg" loading="lazy" alt="Moment 17"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(17)"><img src="moment/moment18.jpg" loading="lazy" alt="Moment 18"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(18)"><img src="moment/moment19.jpg" loading="lazy" alt="Moment 19"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(19)"><img src="moment/moment20.jpg" loading="lazy" alt="Moment 20"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
-                <div class="album-photo-card" onclick="openLightbox(20)"><img src="moment/moment21.jpg" loading="lazy" alt="Moment 21"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(15)"><img src="moment/moment16.JPG" loading="lazy" alt="Moment 16"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(16)"><img src="moment/moment17.JPG" loading="lazy" alt="Moment 17"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(17)"><img src="moment/moment18.JPG" loading="lazy" alt="Moment 18"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(18)"><img src="moment/moment19.JPG" loading="lazy" alt="Moment 19"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(19)"><img src="moment/moment20.JPG" loading="lazy" alt="Moment 20"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
+                <div class="album-photo-card" onclick="openLightbox(20)"><img src="moment/moment21.JPG" loading="lazy" alt="Moment 21"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(21)"><img src="moment/moment22.jpg" loading="lazy" alt="Moment 22"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(22)"><img src="moment/moment23.jpg" loading="lazy" alt="Moment 23"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
                 <div class="album-photo-card" onclick="openLightbox(23)"><img src="moment/moment24.jpg" loading="lazy" alt="Moment 24"><div class="album-photo-overlay"><i class="fas fa-search-plus"></i></div></div>
@@ -2517,51 +2732,58 @@
                     <h3>Send me a message 👋</h3>
                     <p style="margin:12px 0 20px">Whether it's a question, collaboration or just a conversation — I'll reply as soon as I can.</p>
 
-                    <div class="contact-method">
+                    <a href="https://www.facebook.com/RobinnThai" target="_blank" rel="noopener noreferrer" class="contact-method contact-method-link">
                         <div class="contact-method-icon"><i class="fab fa-facebook-f"></i></div>
                         <div>
                             <div class="contact-method-label">Facebook</div>
                             <div class="contact-method-val">Nguyễn Danh Thái</div>
                         </div>
-                    </div>
-                    <div class="contact-method">
+                    </a>
+                    <a href="https://www.instagram.com/robinn_thai/" target="_blank" rel="noopener noreferrer" class="contact-method contact-method-link">
                         <div class="contact-method-icon"><i class="fab fa-instagram"></i></div>
                         <div>
                             <div class="contact-method-label">Instagram</div>
                             <div class="contact-method-val">@robinn_thai</div>
                         </div>
-                    </div>
+                    </a>
                     <div class="contact-method">
-                        <div class="contact-method-icon"><i class="fas fa-map-pin"></i></div>
+                        <div class="contact-method-icon"><i class="fas fa-envelope"></i></div>
                         <div>
                             <div class="contact-method-label">Email</div>
-                            <div class="contact-method-val">thaitdz2004@gmail.com</div>
+                            <div class="contact-method-val" id="contactEmailValue">thaitdz2004@gmail.com</div>
                         </div>
+                        <button type="button" class="btn-copy-email" id="copyEmailBtn" onclick="copyEmail(this)" aria-label="Copy email address">
+                            <i class="far fa-copy"></i> <span>Copy</span>
+                        </button>
                     </div>
                 </div>
 
                 <div class="contact-form glass-card">
-                    <form onsubmit="handleForm(event)">
+                    <form id="contactForm" onsubmit="handleForm(event)">
                         <div class="form-group">
-                            <label>Your Name</label>
-                            <input type="text" placeholder="Enter your name..." required>
+                            <label for="contactName">Your Name</label>
+                            <input type="text" id="contactName" name="name" placeholder="Enter your name..." required>
                         </div>
                         <div class="form-group">
-                            <label>Email / Social</label>
-                            <input type="text" placeholder="email@example.com or @username">
+                            <label for="contactSender">Email / Social</label>
+                            <input type="text" id="contactSender" name="contact" placeholder="email@example.com or @username" required>
                         </div>
                         <div class="form-group">
-                            <label>Message</label>
-                            <textarea placeholder="Write something for me..."></textarea>
+                            <label for="contactMessage">Message</label>
+                            <textarea id="contactMessage" name="message" placeholder="Write something for me..." required></textarea>
                         </div>
-                        <button type="submit" class="form-submit">
+                        <button type="submit" class="form-submit" id="contactSubmitBtn">
                             <i class="fas fa-paper-plane"></i> Send Message
                         </button>
+                        <div id="form-feedback" class="form-feedback" style="display:none"></div>
                     </form>
                     <div id="form-success" style="display:none; text-align:center; padding:20px; color:var(--accent)">
                         <i class="fas fa-check-circle" style="font-size:36px; margin-bottom:10px; display:block"></i>
                         <div style="font-weight:700; font-size:16px">Thank you! 🎉</div>
-                        <div style="font-size:13px; color:var(--text-sub); margin-top:4px">I'll get back to you soon!</div>
+                        <div style="font-size:13px; color:var(--text-sub); margin-top:4px">Your message has been delivered to thaitdz2004@gmail.com.</div>
+                        <button type="button" class="form-reset-btn" style="margin-top:14px" onclick="resetContactForm()">
+                            <i class="fas fa-redo"></i> Send Another Message
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2590,15 +2812,40 @@
         </div>
     </a>
 
+    <!-- ─── PROJECT QUICK PREVIEW MODAL ─── -->
+    <div class="project-modal-overlay" id="projectModal" onclick="handleProjectBackdrop(event)" aria-hidden="true">
+        <div class="project-modal-box" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+            <button type="button" class="project-modal-close" onclick="closeProjectModal()" aria-label="Close project preview">&times;</button>
+            <div class="project-modal-header">
+                <div class="project-modal-icon" id="projectModalIcon">💻</div>
+                <div>
+                    <div class="project-modal-kicker" id="projectModalKicker">Project</div>
+                    <h3 class="project-modal-title" id="projectModalTitle">Project Title</h3>
+                </div>
+            </div>
+            <p class="project-modal-desc" id="projectModalDesc"></p>
+            <ul class="project-modal-highlights" id="projectModalHighlights"></ul>
+            <div class="project-modal-frame-wrap" id="projectModalFrameWrap" style="display:none">
+                <iframe class="project-modal-frame" id="projectModalFrame" title="Project Live Preview" loading="lazy"></iframe>
+            </div>
+            <div class="project-tags" id="projectModalTags"></div>
+            <div class="project-modal-actions" id="projectModalActions"></div>
+        </div>
+    </div>
+
+    <div class="site-toast" id="siteToast" role="status" aria-live="polite">
+        <i class="fas fa-check-circle"></i> <span id="siteToastText">Copied!</span>
+    </div>
+
     <script>
         // ─── 32 Photos List ───
         const galleryImages = [
-            "moment/moment1.JPG", "moment/moment2.JPG", "moment/moment3.JPG", "moment/moment4.JPG",
-            "moment/moment5.JPG", "moment/moment6.JPG", "moment/moment7.JPG", "moment/moment8.jpg",
-            "moment/moment9.JPG", "moment/moment10.JPG", "moment/moment11.jpg", "moment/moment12.jpg",
-            "moment/moment13.JPG", "moment/moment14.jpg", "moment/moment15.JPG", "moment/moment16.jpg",
-            "moment/moment17.jpg", "moment/moment18.jpg", "moment/moment19.jpg", "moment/moment20.jpg",
-            "moment/moment21.jpg", "moment/moment22.jpg", "moment/moment23.jpg", "moment/moment24.jpg",
+            "moment/moment1.jpg", "moment/moment2.JPG", "moment/moment3.JPG", "moment/moment4.jpg",
+            "moment/moment5.jpg", "moment/moment6.JPG", "moment/moment7.jpg", "moment/moment8.JPG",
+            "moment/moment9.jpg", "moment/moment10.jpg", "moment/moment11.jpg", "moment/moment12.jpg",
+            "moment/moment13.jpg", "moment/moment14.jpg", "moment/moment15.JPG", "moment/moment16.JPG",
+            "moment/moment17.JPG", "moment/moment18.JPG", "moment/moment19.JPG", "moment/moment20.JPG",
+            "moment/moment21.JPG", "moment/moment22.jpg", "moment/moment23.jpg", "moment/moment24.jpg",
             "moment/moment25.jpg", "moment/moment26.jpg", "moment/moment27.jpg", "moment/moment28.jpg",
             "moment/moment29.jpg", "moment/moment30.jpg", "moment/moment31.jpg", "moment/moment32.jpg"
         ];
@@ -2612,12 +2859,19 @@
             document.body.style.overflow = 'hidden';
         }
 
+        function syncModalBodyOverflow() {
+            const albumOpen = document.getElementById('albumModal').classList.contains('open');
+            const lbOpen = document.getElementById('lightboxModal').classList.contains('open');
+            const projectOpen = document.getElementById('projectModal').classList.contains('open');
+            if (!albumOpen && !lbOpen && !projectOpen) {
+                document.body.style.overflow = '';
+            }
+        }
+
         function closeAlbumModal() {
             const modal = document.getElementById('albumModal');
             modal.classList.remove('open');
-            if (!document.getElementById('lightboxModal').classList.contains('open')) {
-                document.body.style.overflow = '';
-            }
+            syncModalBodyOverflow();
         }
 
         function handleAlbumBackdropClick(e) {
@@ -2642,9 +2896,7 @@
         function closeLightbox() {
             const modal = document.getElementById('lightboxModal');
             modal.classList.remove('open');
-            if (!document.getElementById('albumModal').classList.contains('open')) {
-                document.body.style.overflow = '';
-            }
+            syncModalBodyOverflow();
         }
 
         function handleLightboxBackdrop(e) {
@@ -2683,6 +2935,7 @@
             if (e.key === 'Escape') {
                 closeLightbox();
                 closeAlbumModal();
+                closeProjectModal();
                 closeAvatar();
                 closeMenu();
             } else if (e.key === 'ArrowRight') {
@@ -2820,11 +3073,367 @@
         }, { threshold: 0.25 });
         document.querySelectorAll('#skills').forEach(el => skillObserver.observe(el));
 
-        // ─── Contact form ───
-        function handleForm(e) {
+        // ─── Toast & Email Copy ───
+        let toastTimer = null;
+        function showSiteToast(message) {
+            const toast = document.getElementById('siteToast');
+            const textEl = document.getElementById('siteToastText');
+            if (!toast || !textEl) return;
+            textEl.textContent = message;
+            toast.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+        }
+
+        function fallbackCopyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '0';
+            ta.style.left = '-9999px';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus({ preventScroll: true });
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+            document.body.removeChild(ta);
+            return ok;
+        }
+
+        function copyEmail(btn) {
+            const email = 'thaitdz2004@gmail.com';
+            const applyCopiedState = (copied) => {
+                if (btn && copied) {
+                    btn.classList.add('is-copied');
+                    btn.innerHTML = '<i class="fas fa-check"></i> <span>Copied!</span>';
+                    setTimeout(() => {
+                        btn.classList.remove('is-copied');
+                        btn.innerHTML = '<i class="far fa-copy"></i> <span>Copy</span>';
+                    }, 2200);
+                }
+                if (copied) {
+                    showSiteToast('Copied ' + email);
+                } else {
+                    const emailEl = document.getElementById('contactEmailValue');
+                    if (emailEl && window.getSelection) {
+                        const range = document.createRange();
+                        range.selectNodeContents(emailEl);
+                        const sel = window.getSelection();
+                        sel.removeAllRanges();
+                        sel.addRange(range);
+                    }
+                    showSiteToast(email);
+                }
+            };
+
+            if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(email).then(() => applyCopiedState(true)).catch(() => {
+                    applyCopiedState(fallbackCopyText(email));
+                });
+            } else {
+                applyCopiedState(fallbackCopyText(email));
+            }
+        }
+
+        // ─── Contact form (FormSubmit.co AJAX + mailto fallback) ───
+        function buildMailtoUrl(name, sender, message) {
+            const subject = encodeURIComponent('[Portfolio Contact] From ' + (name || 'Visitor'));
+            const body = encodeURIComponent(
+                'Name: ' + name + '\n' +
+                'Contact: ' + sender + '\n\n' +
+                'Message:\n' + message
+            );
+            return 'mailto:thaitdz2004@gmail.com?subject=' + subject + '&body=' + body;
+        }
+
+        function resetContactForm() {
+            const form = document.getElementById('contactForm');
+            const success = document.getElementById('form-success');
+            const feedback = document.getElementById('form-feedback');
+            if (success) success.style.display = 'none';
+            if (feedback) {
+                feedback.style.display = 'none';
+                feedback.textContent = '';
+            }
+            if (form) {
+                form.reset();
+                form.style.display = '';
+            }
+        }
+
+        async function handleForm(e) {
             e.preventDefault();
-            e.target.style.display = 'none';
-            document.getElementById('form-success').style.display = 'block';
+            const form = e.target;
+            const submitBtn = document.getElementById('contactSubmitBtn');
+            const feedback = document.getElementById('form-feedback');
+            const name = (document.getElementById('contactName')?.value || '').trim();
+            const sender = (document.getElementById('contactSender')?.value || '').trim();
+            const message = (document.getElementById('contactMessage')?.value || '').trim();
+            const mailtoHref = buildMailtoUrl(name, sender, message);
+
+            if (feedback) {
+                feedback.style.display = 'none';
+                feedback.textContent = '';
+            }
+
+            if (window.location.protocol === 'file:') {
+                if (feedback) {
+                    feedback.innerHTML =
+                        'Đang mở trực tiếp từ file cục bộ (<code>file://</code>). Khi đưa lên web thật (GitHub Pages / Netlify), tin nhắn sẽ tự động gửi tới <strong>thaitdz2004@gmail.com</strong>.' +
+                        '<div class="form-feedback-actions"><a class="btn-mailto-fallback" href="' + mailtoHref + '"><i class="fas fa-envelope-open-text"></i> Gửi bằng ứng dụng Email ngay</a></div>';
+                    feedback.style.display = 'block';
+                }
+                return;
+            }
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            }
+
+            try {
+                const res = await fetch('https://formsubmit.co/ajax/thaitdz2004@gmail.com', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        contact: sender,
+                        message: message,
+                        _subject: 'New Portfolio Message from ' + name,
+                        _template: 'table'
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && (data.success === true || data.success === 'true' || !data.message || /success/i.test(String(data.message)))) {
+                    form.style.display = 'none';
+                    document.getElementById('form-success').style.display = 'block';
+                    showSiteToast('Message sent to thaitdz2004@gmail.com');
+                    return;
+                }
+                throw new Error(data.message || 'Unable to send right now');
+            } catch (err) {
+                if (feedback) {
+                    feedback.innerHTML =
+                        'Không thể kết nối máy chủ gửi thư lúc này. Bạn có thể gửi trực tiếp qua ứng dụng email:' +
+                        '<div class="form-feedback-actions"><a class="btn-mailto-fallback" href="' + mailtoHref + '"><i class="fas fa-envelope-open-text"></i> Open Email App</a></div>';
+                    feedback.style.display = 'block';
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+                }
+            }
+        }
+
+        // ─── Project Quick Preview Modal ───
+        const PROJECT_DETAILS = {
+            sentinels: {
+                icon: '🎮',
+                kicker: 'Game Development · Unity 2D',
+                title: 'SENTINELS',
+                desc: 'A 2D pixel-art cooperative puzzle game developed with Unity. Players work together to solve challenges, fight enemies and survive in a post-apocalyptic world.',
+                highlights: [
+                    '2D pixel-art co-op gameplay combining puzzle mechanics and combat.',
+                    'Multiplayer synchronization built with Unity, C#, and Netcode.',
+                    'Backend service & data persistence powered by Node.js and MongoDB.'
+                ],
+                tags: ['Unity', 'C#', 'Netcode', 'Node.js', 'MongoDB'],
+                githubUrl: 'https://github.com/DucAnhBoDoi/Sentinels'
+            },
+            envi: {
+                icon: '🌱',
+                kicker: 'Mobile App · Cross-Platform',
+                title: 'Envi App',
+                desc: 'A mobile application focused on environmental awareness, providing air quality information, weather updates, notifications and community features.',
+                highlights: [
+                    'Real-time air quality metrics and weather updates via API integration.',
+                    'Cross-platform mobile experience built with React Native and Expo.',
+                    'Push notifications and community features backed by Firebase.'
+                ],
+                tags: ['React Native', 'Expo', 'JavaScript', 'Firebase', 'API']
+            },
+            goalverse: {
+                icon: '⚽',
+                kicker: 'Web Application · Live Project',
+                title: 'GoalVerse',
+                desc: 'A football-themed web project featuring football content, player information and interactive features for football fans.',
+                highlights: [
+                    'Live football web application built with HTML, CSS, JavaScript, and Vite.',
+                    'Interactive football content & player details powered by API data.',
+                    'Deployed live on Netlify with responsive desktop & mobile views.'
+                ],
+                tags: ['HTML', 'CSS', 'JavaScript', 'Vite', 'API'],
+                liveUrl: 'https://goalverse-football.netlify.app/',
+                githubUrl: 'https://github.com/DanhThai258/GOALVERSE'
+            },
+            portfolio: {
+                icon: '💻',
+                kicker: 'Personal Portfolio & Memories',
+                title: 'Personal Website',
+                desc: 'My personal portfolio website, designed to introduce myself, showcase my skills, display projects and preserve memorable moments.',
+                highlights: [
+                    'Includes interactive Navigation Bar, Timeline Journey, and 3D Hobby Cards.',
+                    'Features 32-photo Album Modal + Super 8 Cinematic Memories with karaoke-synced lyrics.',
+                    'Built cleanly with semantic HTML, custom CSS animations, and vanilla JavaScript.'
+                ],
+                tags: ['HTML', 'CSS', 'JavaScript', 'Responsive'],
+                githubUrl: 'https://github.com/DanhThai258/RobinThai',
+                memoriesAction: true
+            },
+            history: {
+                icon: '🏛️',
+                kicker: 'Educational Web Project',
+                title: 'History Learning Website',
+                desc: 'An educational website designed to help users explore historical events, learn about important figures and discover knowledge through interactive learning.',
+                highlights: [
+                    'Structured exploration of historical milestones and notable figures.',
+                    'Interactive web interface built cleanly with HTML, CSS, and JavaScript.',
+                    'Designed to make history accessible and engaging for learners.'
+                ],
+                tags: ['HTML', 'CSS', 'JavaScript', 'Education']
+            },
+            safevn: {
+                icon: '🛡️',
+                kicker: 'Web Security & Digital Safety',
+                title: 'Safe VN',
+                desc: 'A web-based project focused on providing a safer and more convenient digital experience for users through useful information and online safety guidelines.',
+                highlights: [
+                    'Practical online safety guidelines and digital awareness content.',
+                    'Clean, accessible web layout built with HTML, CSS, and JavaScript.',
+                    'Focused on safer everyday browsing habits for users.'
+                ],
+                tags: ['HTML', 'CSS', 'JavaScript', 'Web Security']
+            }
+        };
+
+        let activeProjectLiveUrl = '';
+        function toggleGoalversePreview() {
+            const wrap = document.getElementById('projectModalFrameWrap');
+            const frame = document.getElementById('projectModalFrame');
+            if (!wrap || !frame || !activeProjectLiveUrl) return;
+            const isShown = wrap.style.display === 'block';
+            if (isShown) {
+                wrap.style.display = 'none';
+                frame.removeAttribute('src');
+            } else {
+                frame.src = activeProjectLiveUrl;
+                wrap.style.display = 'block';
+            }
+        }
+
+        function openProjectModal(projectId) {
+            const data = PROJECT_DETAILS[projectId];
+            if (!data) return;
+
+            document.getElementById('projectModalIcon').textContent = data.icon;
+            document.getElementById('projectModalKicker').textContent = data.kicker;
+            document.getElementById('projectModalTitle').textContent = data.title;
+            document.getElementById('projectModalDesc').textContent = data.desc;
+
+            const ul = document.getElementById('projectModalHighlights');
+            ul.innerHTML = '';
+            data.highlights.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = '<i class="fas fa-check"></i><span></span>';
+                li.querySelector('span').textContent = item;
+                ul.appendChild(li);
+            });
+
+            const tagsEl = document.getElementById('projectModalTags');
+            tagsEl.innerHTML = '';
+            data.tags.forEach(tag => {
+                const span = document.createElement('span');
+                span.className = 'project-tag';
+                span.textContent = tag;
+                tagsEl.appendChild(span);
+            });
+
+            const frameWrap = document.getElementById('projectModalFrameWrap');
+            const frame = document.getElementById('projectModalFrame');
+            if (frameWrap) frameWrap.style.display = 'none';
+            if (frame) frame.removeAttribute('src');
+            activeProjectLiveUrl = data.liveUrl || '';
+
+            const actions = document.getElementById('projectModalActions');
+            actions.innerHTML = '';
+
+            if (data.liveUrl) {
+                const liveLink = document.createElement('a');
+                liveLink.href = data.liveUrl;
+                liveLink.target = '_blank';
+                liveLink.rel = 'noopener noreferrer';
+                liveLink.className = 'project-modal-btn project-modal-btn--primary';
+                liveLink.innerHTML = '<i class="fas fa-external-link-alt"></i> Open Live Demo';
+                actions.appendChild(liveLink);
+
+                const embedBtn = document.createElement('button');
+                embedBtn.type = 'button';
+                embedBtn.className = 'project-modal-btn project-modal-btn--secondary';
+                embedBtn.innerHTML = '<i class="fas fa-desktop"></i> Toggle Live Embed';
+                embedBtn.onclick = toggleGoalversePreview;
+                actions.appendChild(embedBtn);
+            }
+
+            if (data.githubUrl) {
+                const ghLink = document.createElement('a');
+                ghLink.href = data.githubUrl;
+                ghLink.target = '_blank';
+                ghLink.rel = 'noopener noreferrer';
+                ghLink.className = 'project-modal-btn ' + (data.liveUrl ? 'project-modal-btn--secondary' : 'project-modal-btn--primary');
+                ghLink.innerHTML = '<i class="fab fa-github"></i> View GitHub';
+                actions.appendChild(ghLink);
+            }
+
+            if (data.memoriesAction) {
+                const memBtn = document.createElement('button');
+                memBtn.type = 'button';
+                memBtn.className = 'project-modal-btn project-modal-btn--secondary';
+                memBtn.innerHTML = '<i class="fas fa-film"></i> Launch Cinematic Memories';
+                memBtn.onclick = function () {
+                    closeProjectModal();
+                    if (typeof openCinematicMemories === 'function') openCinematicMemories();
+                };
+                actions.appendChild(memBtn);
+            }
+
+            if (!data.liveUrl && !data.githubUrl) {
+                const contactLink = document.createElement('a');
+                contactLink.href = '#contact';
+                contactLink.className = 'project-modal-btn project-modal-btn--primary';
+                contactLink.innerHTML = '<i class="fas fa-paper-plane"></i> Ask Me About This Project';
+                contactLink.onclick = closeProjectModal;
+                actions.appendChild(contactLink);
+            }
+
+            const modal = document.getElementById('projectModal');
+            modal.setAttribute('aria-hidden', 'false');
+            modal.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeProjectModal() {
+            const modal = document.getElementById('projectModal');
+            if (!modal) return;
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden', 'true');
+            const frameWrap = document.getElementById('projectModalFrameWrap');
+            const frame = document.getElementById('projectModalFrame');
+            if (frameWrap) frameWrap.style.display = 'none';
+            if (frame) frame.removeAttribute('src');
+            syncModalBodyOverflow();
+        }
+
+        function handleProjectBackdrop(e) {
+            if (e.target.id === 'projectModal') {
+                closeProjectModal();
+            }
         }
 
         // ─── NAVBAR: DYNAMIC ISLAND, MAGNETIC LAMP & SCROLL PROGRESS ───

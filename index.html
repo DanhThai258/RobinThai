@@ -1185,7 +1185,7 @@
             border: 1px solid var(--border);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
-            cursor: pointer;
+            cursor: default;
             transition: all 0.35s ease;
             position: relative;
             overflow: hidden;
@@ -2754,8 +2754,8 @@
             <h2 class="section-title">Gallery</h2>
             <p class="section-sub">Moments captured through my lens.</p>
 
-            <!-- CÁI Ô ALBUM KỶ NIỆM (Nhét tất cả vào 1 ô, bấm vào bung ra tất cả ảnh) -->
-            <div class="album-box-card" onclick="openAlbumModal()">
+            <!-- CÁI Ô ALBUM KỶ NIỆM (Chỉ bấm vào nút ENTER MY MEMORIES để xem) -->
+            <div class="album-box-card">
                 <div class="album-stack-visual">
                     <div class="album-stack-layer layer-3">
                         <img src="moment/moment3.JPG" alt="Moment 3" loading="lazy">
@@ -2781,7 +2781,7 @@
                        Beautiful memories with my friends and family, captured and treasured forever. Every photo tells a story of laughter, happiness, and unforgettable moments. These are the precious memories I will always carry with me. Tap to explore my full photo collection!
                     </p>
                     <div class="album-actions">
-                        <button class="btn-enter-memories" type="button" onclick="event.stopPropagation(); openCinematicMemories();">
+                        <button class="btn-enter-memories" type="button" onclick="openCinematicMemories();">
                             <i class="fas fa-film"></i> ENTER MY MEMORIES
                         </button>
                     </div>

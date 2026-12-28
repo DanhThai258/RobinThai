@@ -918,161 +918,259 @@
         }
         .project-modal-btn--secondary:hover { background: rgba(245,158,11,0.14); border-color: var(--accent); }
 
-        /* ─── HOBBIES: ANIMATED & FLOATING CARDS ─── */
-        #hobbies .hobbies-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 14px;
+        /* ─── HOBBIES: INTERACTIVE IMAGE ACCORDION ─── */
+        #hobbies .hobbies-accordion {
+            display: flex;
+            gap: 12px;
+            height: 360px;
             margin-top: 32px;
         }
         .hobby-card {
-            padding: 24px 16px;
-            text-align: center;
-            border-radius: 20px;
-            background: rgba(14, 11, 7, 0.72);
-            border: 1px solid var(--border);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            cursor: pointer;
             position: relative;
+            flex: 0.9;
+            min-width: 74px;
+            border-radius: 22px;
+            overflow: hidden;
+            background: rgba(14, 11, 7, 0.85);
+            border: 1px solid var(--border);
+            cursor: pointer;
             user-select: none;
-            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                        background 0.3s ease,
-                        border-color 0.3s ease,
-                        box-shadow 0.3s ease;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            -webkit-tap-highlight-color: transparent;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+            transition: flex 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+                        height 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.32s ease,
+                        box-shadow 0.32s ease;
+        }
+        .hobby-card.is-active {
+            flex: 4.5;
+        }
+        .hobby-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.48;
+            filter: saturate(0.75) brightness(0.72);
+            transform: scale(1.1);
+            transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.5s ease,
+                        filter 0.5s ease;
+            pointer-events: none;
+        }
+        .hobby-card.is-active .hobby-bg {
+            opacity: 0.92;
+            filter: saturate(1.06) brightness(0.92);
+            transform: scale(1);
+        }
+        .hobby-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                180deg,
+                rgba(10, 8, 5, 0.25) 0%,
+                rgba(10, 8, 5, 0.48) 52%,
+                rgba(10, 8, 5, 0.92) 100%
+            );
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .hobby-card.is-active .hobby-scrim {
+            background: linear-gradient(
+                180deg,
+                rgba(10, 8, 5, 0.1) 0%,
+                rgba(10, 8, 5, 0.36) 48%,
+                rgba(10, 8, 5, 0.94) 100%
+            );
         }
 
-        /* Ambient floating waves for each card */
-        .hobby-card:nth-child(1) { animation: hobbyFloat 3.6s ease-in-out infinite; animation-delay: 0s; }
-        .hobby-card:nth-child(2) { animation: hobbyFloat 4.2s ease-in-out infinite; animation-delay: 0.5s; }
-        .hobby-card:nth-child(3) { animation: hobbyFloat 3.8s ease-in-out infinite; animation-delay: 1.0s; }
-        .hobby-card:nth-child(4) { animation: hobbyFloat 4.4s ease-in-out infinite; animation-delay: 1.5s; }
-        .hobby-card:nth-child(5) { animation: hobbyFloat 3.9s ease-in-out infinite; animation-delay: 2.0s; }
-
-        @keyframes hobbyFloat {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-7px); }
-        }
-
-        .hobby-card:hover {
-            animation-play-state: paused;
-            transform: translateY(-10px) scale(1.04);
-            background: rgba(20, 16, 10, 0.88);
-        }
-
-        /* Themed Glow & Border on Hover */
+        /* Themed Glow & Border on Active / Hover */
+        .hobby-card.hobby-photo.is-active,
         .hobby-card.hobby-photo:hover {
-            border-color: rgba(255, 255, 255, 0.6);
-            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.55);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 26px rgba(255, 255, 255, 0.18);
         }
+        .hobby-card.hobby-music.is-active,
         .hobby-card.hobby-music:hover {
-            border-color: rgba(244, 63, 94, 0.6);
-            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(244, 63, 94, 0.3);
+            border-color: rgba(244, 63, 94, 0.58);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 26px rgba(244, 63, 94, 0.26);
         }
+        .hobby-card.hobby-winter.is-active,
         .hobby-card.hobby-winter:hover {
-            border-color: rgba(56, 189, 248, 0.65);
-            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(56, 189, 248, 0.35);
+            border-color: rgba(56, 189, 248, 0.62);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 26px rgba(56, 189, 248, 0.28);
         }
+        .hobby-card.hobby-coffee.is-active,
         .hobby-card.hobby-coffee:hover {
-            border-color: rgba(245, 158, 11, 0.6);
-            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(245, 158, 11, 0.3);
+            border-color: rgba(245, 158, 11, 0.62);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 26px rgba(245, 158, 11, 0.28);
         }
+        .hobby-card.hobby-gaming.is-active,
         .hobby-card.hobby-gaming:hover {
-            border-color: rgba(168, 85, 247, 0.65);
-            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(168, 85, 247, 0.35);
+            border-color: rgba(168, 85, 247, 0.62);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 26px rgba(168, 85, 247, 0.28);
         }
 
+        /* Collapsed compact vertical bar overlay */
+        .hobby-collapsed-pill {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            padding: 20px 10px;
+            transition: opacity 0.24s ease, transform 0.24s ease;
+        }
+        .hobby-card.is-active .hobby-collapsed-pill {
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+        }
+        .hobby-collapsed-label {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(255, 248, 237, 0.85);
+            white-space: nowrap;
+        }
+
+        /* Expanded detailed content */
+        .hobby-content {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 3;
+            padding: 22px 24px;
+            display: flex;
+            align-items: flex-end;
+            gap: 16px;
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+            transition: opacity 0.35s ease 0.12s, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+        }
+        .hobby-card.is-active .hobby-content {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        .hobby-icon-badge {
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            background: rgba(14, 11, 7, 0.72);
+            border: 1px solid rgba(255, 210, 80, 0.28);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
         .hobby-emoji {
-            font-size: 34px;
-            margin-bottom: 10px;
+            font-size: 26px;
             display: inline-block;
+            line-height: 1;
             transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
         }
-        .hobby-name {
-            font-size: 14px;
-            font-weight: 700;
-            color: #fff;
-            letter-spacing: -0.2px;
-            transition: color 0.25s ease;
+        .hobby-collapsed-pill .hobby-emoji {
+            font-size: 22px;
         }
-        .hobby-card:hover .hobby-name {
+        .hobby-meta {
+            min-width: 0;
+            flex: 1;
+        }
+        .hobby-kicker {
+            display: inline-block;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
             color: var(--primary);
+            margin-bottom: 4px;
+        }
+        .hobby-name {
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.3px;
+            line-height: 1.2;
         }
         .hobby-sub {
-            font-size: 11.5px;
-            color: var(--text-muted);
-            margin-top: 4px;
-            transition: color 0.25s ease;
-        }
-        .hobby-card:hover .hobby-sub {
+            font-size: 13px;
             color: var(--text-sub);
+            margin-top: 5px;
+            line-height: 1.45;
+            max-width: 380px;
         }
 
         /* ─── SPECIFIC EMOJI MICRO-ANIMATIONS ─── */
-        /* 1. Photography: Flash snap & camera tilt */
-        .hobby-photo:hover .hobby-emoji {
-            animation: cameraSnap 0.5s ease-in-out infinite alternate;
+        .hobby-photo.is-active .hobby-content .hobby-emoji {
+            animation: cameraSnap 0.6s ease-in-out 2 alternate;
         }
         @keyframes cameraSnap {
             0% { transform: scale(1) rotate(0deg); filter: brightness(1); }
-            35% { transform: scale(0.9) rotate(-10deg); filter: brightness(1.7) drop-shadow(0 0 10px #fff); }
-            70% { transform: scale(1.25) rotate(8deg); filter: brightness(1); }
-            100% { transform: scale(1.15) rotate(0deg); filter: drop-shadow(0 0 8px rgba(255,255,255,0.7)); }
+            35% { transform: scale(0.9) rotate(-10deg); filter: brightness(1.5) drop-shadow(0 0 8px #fff); }
+            70% { transform: scale(1.18) rotate(8deg); filter: brightness(1); }
+            100% { transform: scale(1.08) rotate(0deg); filter: drop-shadow(0 0 8px rgba(255,255,255,0.7)); }
         }
 
-        /* 2. Music: Rhythm groove & bounce */
         .hobby-music .hobby-emoji {
             animation: musicGroove 2.6s ease-in-out infinite;
         }
-        .hobby-music:hover .hobby-emoji {
-            animation: musicVibe 0.4s ease-in-out infinite alternate;
+        .hobby-music.is-active .hobby-content .hobby-emoji {
+            animation: musicVibe 0.45s ease-in-out infinite alternate;
         }
         @keyframes musicGroove {
             0%, 100% { transform: rotate(0deg) scale(1); }
-            25% { transform: rotate(-8deg) translateY(-3px) scale(1.06); }
-            75% { transform: rotate(8deg) translateY(-3px) scale(1.06); }
+            25% { transform: rotate(-6deg) translateY(-2px) scale(1.05); }
+            75% { transform: rotate(6deg) translateY(-2px) scale(1.05); }
         }
         @keyframes musicVibe {
-            0% { transform: rotate(-14deg) translateY(-2px) scale(1.12); filter: drop-shadow(0 0 8px #f43f5e); }
-            100% { transform: rotate(14deg) translateY(-6px) scale(1.24); filter: drop-shadow(0 0 15px #fb7185); }
+            0% { transform: rotate(-10deg) translateY(-1px) scale(1.08); filter: drop-shadow(0 0 6px #f43f5e); }
+            100% { transform: rotate(10deg) translateY(-4px) scale(1.18); filter: drop-shadow(0 0 12px #fb7185); }
         }
 
-        /* 3. Winter: Continuous crystal spin & ice glow */
         .hobby-winter .hobby-emoji {
             animation: snowflakeSpin 8s linear infinite;
         }
-        .hobby-winter:hover .hobby-emoji {
-            animation: snowflakeSpin 2s linear infinite;
-            filter: drop-shadow(0 0 10px #38bdf8) drop-shadow(0 0 20px #7dd3fc);
+        .hobby-winter.is-active .hobby-content .hobby-emoji {
+            animation: snowflakeSpin 2.5s linear infinite;
+            filter: drop-shadow(0 0 8px #38bdf8) drop-shadow(0 0 16px #7dd3fc);
         }
         @keyframes snowflakeSpin {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
         }
 
-        /* 4. Coffee: Warm steam rising & floating */
-        .hobby-coffee:hover .hobby-emoji {
-            animation: coffeeSteam 0.75s ease-in-out infinite alternate;
-            filter: drop-shadow(0 0 10px #f59e0b);
+        .hobby-coffee.is-active .hobby-content .hobby-emoji {
+            animation: coffeeSteam 0.8s ease-in-out infinite alternate;
+            filter: drop-shadow(0 0 8px #f59e0b);
         }
         @keyframes coffeeSteam {
             0% { transform: translateY(0) rotate(0deg) scale(1); }
-            50% { transform: translateY(-4px) rotate(-6deg) scale(1.12); }
-            100% { transform: translateY(-8px) rotate(6deg) scale(1.2); }
+            50% { transform: translateY(-3px) rotate(-5deg) scale(1.08); }
+            100% { transform: translateY(-5px) rotate(5deg) scale(1.14); }
         }
 
-        /* 5. Gaming: Haptic gamepad rumble */
-        .hobby-gaming:hover .hobby-emoji {
-            animation: gamepadRumble 0.28s ease-in-out infinite;
-            filter: drop-shadow(0 0 10px #a855f7) drop-shadow(0 0 20px #c084fc);
+        .hobby-gaming.is-active .hobby-content .hobby-emoji {
+            animation: gamepadRumble 0.35s ease-in-out 4;
+            filter: drop-shadow(0 0 8px #a855f7) drop-shadow(0 0 16px #c084fc);
         }
         @keyframes gamepadRumble {
-            0% { transform: translate(0, 0) rotate(0deg) scale(1.15); }
-            25% { transform: translate(-2px, -2px) rotate(-5deg) scale(1.2); }
-            50% { transform: translate(2px, 1px) rotate(4deg) scale(1.2); }
-            75% { transform: translate(-1px, 2px) rotate(-3deg) scale(1.2); }
-            100% { transform: translate(0, 0) rotate(0deg) scale(1.15); }
+            0% { transform: translate(0, 0) rotate(0deg) scale(1.08); }
+            25% { transform: translate(-1.5px, -1.5px) rotate(-4deg) scale(1.12); }
+            50% { transform: translate(1.5px, 1px) rotate(4deg) scale(1.12); }
+            75% { transform: translate(-1px, 1.5px) rotate(-2deg) scale(1.12); }
+            100% { transform: translate(0, 0) rotate(0deg) scale(1.08); }
         }
 
         /* ─── ALBUM BOX (Cái ô Album kỷ niệm) ─── */
@@ -1747,9 +1845,48 @@
             #projects .projects-grid { grid-template-columns: 1fr; gap: 14px; }
             .project-card { padding: 18px 16px; }
 
-            #hobbies .hobbies-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-            .hobby-card { padding: 16px 10px; }
-            .hobby-emoji { font-size: 28px; }
+            #hobbies .hobbies-accordion {
+                flex-direction: column;
+                height: auto;
+                gap: 10px;
+                margin-top: 22px;
+            }
+            .hobby-card {
+                flex: none;
+                width: 100%;
+                min-width: 0;
+                height: 70px;
+                border-radius: 18px;
+            }
+            .hobby-card.is-active {
+                flex: none;
+                height: 220px;
+            }
+            .hobby-collapsed-pill {
+                flex-direction: row;
+                justify-content: flex-start;
+                align-items: center;
+                padding: 0 18px;
+                gap: 12px;
+            }
+            .hobby-collapsed-label {
+                writing-mode: horizontal-tb;
+                transform: none;
+                letter-spacing: 0.04em;
+                font-size: 14px;
+                text-transform: none;
+            }
+            .hobby-content {
+                padding: 16px 18px;
+                gap: 12px;
+            }
+            .hobby-icon-badge {
+                width: 42px;
+                height: 42px;
+                border-radius: 12px;
+            }
+            .hobby-name { font-size: 18px; }
+            .hobby-sub { font-size: 12.5px; }
 
             #social .socials-grid { grid-template-columns: 1fr; gap: 10px; }
 
@@ -2521,31 +2658,90 @@
             <h2 class="section-title">Hobbies</h2>
             <p class="section-sub">Things that make me happy and shape who I am.</p>
 
-            <div class="hobbies-grid">
-                <div class="hobby-card hobby-photo">
-                    <span class="hobby-emoji">📷</span>
-                    <div class="hobby-name">Photography</div>
-                    <div class="hobby-sub">Capturing moments</div>
+            <div class="hobbies-accordion" id="hobbiesAccordion">
+                <div class="hobby-card hobby-photo is-active" tabindex="0" role="button" aria-expanded="true">
+                    <img class="hobby-bg" src="assets/hobbies/photography.jpg" alt="Photography hobby" loading="lazy">
+                    <div class="hobby-scrim" aria-hidden="true"></div>
+                    <div class="hobby-collapsed-pill">
+                        <span class="hobby-emoji">📷</span>
+                        <span class="hobby-collapsed-label">Photography</span>
+                    </div>
+                    <div class="hobby-content">
+                        <div class="hobby-icon-badge"><span class="hobby-emoji">📷</span></div>
+                        <div class="hobby-meta">
+                            <span class="hobby-kicker">01 · Capturing Moments</span>
+                            <div class="hobby-name">Photography</div>
+                            <div class="hobby-sub">Framing street light, portraits, and everyday stories through my lens.</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="hobby-card hobby-music">
-                    <span class="hobby-emoji">🎵</span>
-                    <div class="hobby-name">Music</div>
-                    <div class="hobby-sub">Listen &amp; feel</div>
+
+                <div class="hobby-card hobby-music" tabindex="0" role="button" aria-expanded="false">
+                    <img class="hobby-bg" src="assets/hobbies/music.jpg" alt="Music hobby" loading="lazy">
+                    <div class="hobby-scrim" aria-hidden="true"></div>
+                    <div class="hobby-collapsed-pill">
+                        <span class="hobby-emoji">🎵</span>
+                        <span class="hobby-collapsed-label">Music</span>
+                    </div>
+                    <div class="hobby-content">
+                        <div class="hobby-icon-badge"><span class="hobby-emoji">🎵</span></div>
+                        <div class="hobby-meta">
+                            <span class="hobby-kicker">02 · Listen &amp; Feel</span>
+                            <div class="hobby-name">Music</div>
+                            <div class="hobby-sub">Late-night melodies, indie rhythms, and songs that bring memories back.</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="hobby-card hobby-winter">
-                    <span class="hobby-emoji">❄️</span>
-                    <div class="hobby-name">Winter</div>
-                    <div class="hobby-sub">Winter vibes</div>
+
+                <div class="hobby-card hobby-winter" tabindex="0" role="button" aria-expanded="false">
+                    <img class="hobby-bg" src="assets/hobbies/winter.jpg" alt="Winter hobby" loading="lazy">
+                    <div class="hobby-scrim" aria-hidden="true"></div>
+                    <div class="hobby-collapsed-pill">
+                        <span class="hobby-emoji">❄️</span>
+                        <span class="hobby-collapsed-label">Winter</span>
+                    </div>
+                    <div class="hobby-content">
+                        <div class="hobby-icon-badge"><span class="hobby-emoji">❄️</span></div>
+                        <div class="hobby-meta">
+                            <span class="hobby-kicker">03 · Winter Vibes</span>
+                            <div class="hobby-name">Winter</div>
+                            <div class="hobby-sub">Crisp cold air, quiet streets, and the calm atmosphere behind The Winter Prince.</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="hobby-card hobby-coffee">
-                    <span class="hobby-emoji">☕</span>
-                    <div class="hobby-name">Coffee</div>
-                    <div class="hobby-sub">Morning ritual</div>
+
+                <div class="hobby-card hobby-coffee" tabindex="0" role="button" aria-expanded="false">
+                    <img class="hobby-bg" src="assets/hobbies/coffee.jpg" alt="Coffee hobby" loading="lazy">
+                    <div class="hobby-scrim" aria-hidden="true"></div>
+                    <div class="hobby-collapsed-pill">
+                        <span class="hobby-emoji">☕</span>
+                        <span class="hobby-collapsed-label">Coffee</span>
+                    </div>
+                    <div class="hobby-content">
+                        <div class="hobby-icon-badge"><span class="hobby-emoji">☕</span></div>
+                        <div class="hobby-meta">
+                            <span class="hobby-kicker">04 · Morning Ritual</span>
+                            <div class="hobby-name">Coffee</div>
+                            <div class="hobby-sub">A warm cup of coffee to kick off coding sessions and quiet mornings.</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="hobby-card hobby-gaming">
-                    <span class="hobby-emoji">🎮</span>
-                    <div class="hobby-name">Gaming</div>
-                    <div class="hobby-sub">End-of-day chill</div>
+
+                <div class="hobby-card hobby-gaming" tabindex="0" role="button" aria-expanded="false">
+                    <img class="hobby-bg" src="assets/hobbies/gaming.jpg" alt="Gaming hobby" loading="lazy">
+                    <div class="hobby-scrim" aria-hidden="true"></div>
+                    <div class="hobby-collapsed-pill">
+                        <span class="hobby-emoji">🎮</span>
+                        <span class="hobby-collapsed-label">Gaming</span>
+                    </div>
+                    <div class="hobby-content">
+                        <div class="hobby-icon-badge"><span class="hobby-emoji">🎮</span></div>
+                        <div class="hobby-meta">
+                            <span class="hobby-kicker">05 · End-of-Day Chill</span>
+                            <div class="hobby-name">Gaming</div>
+                            <div class="hobby-sub">Exploring co-op worlds and inspiring the mechanics behind my own game dev work.</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2701,7 +2897,7 @@
                     </div>
                     <div>
                         <div class="social-name">Locket Gallery</div>
-                        <div class="social-handle">robinthai</div>
+                        <div class="social-handle">Hoàng Tử Mùa Đông❄️</div>
                     </div>
                     <div class="social-arrow"><i class="fas fa-arrow-right"></i></div>
                 </a>
@@ -3556,42 +3752,48 @@
                 if (entry.isIntersecting) {
                     entry.target.style.opacity = '1';
                     entry.target.style.transform = 'translateY(0)';
-                    if (entry.target.classList.contains('hobby-card')) {
-                        setTimeout(() => {
-                            entry.target.style.transform = '';
-                        }, 550);
-                    }
                 }
             });
         }, { threshold: 0.08 });
 
-        document.querySelectorAll('.glass-card, .hobby-card, .timeline-content, .album-box-card').forEach(el => {
+        document.querySelectorAll('.glass-card, .hobbies-accordion, .timeline-content, .album-box-card').forEach(el => {
             el.style.opacity = '0';
             el.style.transform = 'translateY(18px)';
             el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
             fadeObserver.observe(el);
         });
 
-        // ─── Hobby Cards 3D Interactive Tilt & Click Pop ───
-        document.querySelectorAll('.hobby-card').forEach(card => {
-            card.addEventListener('mousemove', (e) => {
-                const rect = card.getBoundingClientRect();
-                const x = e.clientX - rect.left - rect.width / 2;
-                const y = e.clientY - rect.top - rect.height / 2;
-                const rotateX = -(y / (rect.height / 2)) * 12;
-                const rotateY = (x / (rect.width / 2)) * 12;
-                card.style.transform = `perspective(500px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-12px) scale(1.06)`;
+        // ─── Hobbies Image Accordion (Desktop hover + Mobile/iPhone tap + Keyboard) ───
+        (function initHobbiesAccordion() {
+            const container = document.getElementById('hobbiesAccordion');
+            if (!container) return;
+            const panels = Array.from(container.querySelectorAll('.hobby-card'));
+
+            function activateHobbyPanel(target) {
+                panels.forEach(panel => {
+                    const active = panel === target;
+                    panel.classList.toggle('is-active', active);
+                    panel.setAttribute('aria-expanded', active ? 'true' : 'false');
+                });
+            }
+
+            panels.forEach(panel => {
+                panel.addEventListener('pointerenter', (e) => {
+                    if (e.pointerType === 'mouse') {
+                        activateHobbyPanel(panel);
+                    }
+                });
+                panel.addEventListener('click', () => {
+                    activateHobbyPanel(panel);
+                });
+                panel.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        activateHobbyPanel(panel);
+                    }
+                });
             });
-            card.addEventListener('mouseleave', () => {
-                card.style.transform = '';
-            });
-            card.addEventListener('pointerdown', () => {
-                card.style.transform = 'scale(0.95)';
-            });
-            card.addEventListener('pointerup', () => {
-                setTimeout(() => { card.style.transform = ''; }, 180);
-            });
-        });
+        })();
     </script>
     <script src="assets/music/lyrics.js"></script>
     <script src="js/cinematic.js"></script>
